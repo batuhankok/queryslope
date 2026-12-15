@@ -1,0 +1,65 @@
+package me.batuhan.queryslope.jdbc;
+
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.List;
+import java.util.Set;
+import me.batuhan.queryslope.core.ExecutedSql;
+import me.batuhan.queryslope.core.ExecutionRecorder;
+import me.batuhan.queryslope.core.SqlSyntax;
+import net.ttddyy.dsproxy.ExecutionInfo;
+import net.ttddyy.dsproxy.QueryInfo;
+import net.ttddyy.dsproxy.StatementType;
+import net.ttddyy.dsproxy.listener.QueryExecutionListener;
+
+/** Forwards the executions of one connection to the recorder. Bind values are never read. */
+final class RecordingListener implements QueryExecutionListener {
+
+  private static final String IN_FLIGHT = "queryslope.inFlight";
+
+  /** Products whose lexical rules match {@link SqlSyntax#STANDARD}. */
+  private static final Set<String> STANDARD_PRODUCTS = Set.of("H2", "PostgreSQL");
+
+  private volatile SqlSyntax syntax;
+
+  @Override
+  public void beforeQuery(ExecutionInfo execution, List<QueryInfo> queries) {
+    execution.addCustomValue(IN_FLIGHT, ExecutionRecorder.start());
+  }
+
+  @Override
+  public void afterQuery(ExecutionInfo execution, List<QueryInfo> queries) {
+    execution
+        .getCustomValue(IN_FLIGHT, ExecutionRecorder.InFlight.class)
+        .finish(() -> describe(execution, queries), execution.getThrowable());
+  }
+
+  private ExecutedSql describe(ExecutionInfo execution, List<QueryInfo> queries) {
+    SqlSyntax rules = syntaxOf(execution.getStatement());
+    if (!execution.isBatch()) {
+      return ExecutedSql.single(queries.get(0).getQuery(), rules);
+    }
+    return execution.getStatementType() == StatementType.STATEMENT
+        ? ExecutedSql.statementBatch(queries.stream().map(QueryInfo::getQuery).toList(), rules)
+        : ExecutedSql.preparedBatch(queries.get(0).getQuery(), execution.getBatchSize(), rules);
+  }
+
+  private SqlSyntax syntaxOf(Statement statement) {
+    SqlSyntax known = syntax;
+    if (known != null) {
+      return known;
+    }
+    try {
+      String product = statement.getConnection().getMetaData().getDatabaseProductName();
+      known =
+          product != null && STANDARD_PRODUCTS.contains(product)
+              ? SqlSyntax.STANDARD
+              : SqlSyntax.UNKNOWN;
+      syntax = known;
+      return known;
+    } catch (SQLException | RuntimeException e) {
+      // The failed execution may have broken the connection. Stay conservative and ask again later.
+      return SqlSyntax.UNKNOWN;
+    }
+  }
+}
