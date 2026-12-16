@@ -38,6 +38,7 @@ public final class Measurement {
   private final boolean shapesTruncated;
   private final long unattributedExecutions;
   private final long recordingFailures;
+  private final boolean instrumentationPresent;
 
   Measurement(ActiveCapture capture, Duration elapsed) {
     this.elapsed = elapsed;
@@ -56,6 +57,7 @@ public final class Measurement {
     this.shapesTruncated = capture.shapesTruncated();
     this.unattributedExecutions = capture.unattributedExecutions();
     this.recordingFailures = capture.recordingFailures();
+    this.instrumentationPresent = ExecutionRecorder.isInstrumentationPresent();
   }
 
   /**
@@ -155,6 +157,14 @@ public final class Measurement {
    */
   public boolean isComplete() {
     return unattributedExecutions == 0 && recordingFailures == 0;
+  }
+
+  /**
+   * Tells whether any data source in this JVM had been instrumented when the capture closed. If
+   * not, a count of zero means that nothing was observed, not that nothing was executed.
+   */
+  public boolean isInstrumentationPresent() {
+    return instrumentationPresent;
   }
 
   private Counts counts(StatementCategory category) {

@@ -8,7 +8,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
 import java.util.List;
+import java.util.OptionalLong;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -21,11 +24,13 @@ import org.junit.jupiter.api.Test;
 class QuerySlopeTest {
 
   private static void execute(String sql) {
-    ExecutionRecorder.start().finish(() -> ExecutedSql.single(sql, SqlSyntax.STANDARD), null);
+    ExecutionRecorder.start()
+        .finish(() -> ExecutedSql.single(sql, SqlSyntax.STANDARD, List.of()), null);
   }
 
   private static void executeFailing(String sql, Throwable failure) {
-    ExecutionRecorder.start().finish(() -> ExecutedSql.single(sql, SqlSyntax.STANDARD), failure);
+    ExecutionRecorder.start()
+        .finish(() -> ExecutedSql.single(sql, SqlSyntax.STANDARD, List.of()), failure);
   }
 
   @AfterEach
@@ -183,7 +188,7 @@ class QuerySlopeTest {
   void shouldKeepCountsExactWhenDetailsAreTruncated() {
     Measurement measurement =
         QuerySlope.measure(
-            new CaptureLimits(5, 2, 100),
+            CaptureOptions.DEFAULT.withLimits(new CaptureLimits(5, 2, 100)),
             () -> {
               for (int i = 0; i < 10; i++) {
                 execute("select column_" + i + " from customers");
@@ -283,5 +288,119 @@ class QuerySlopeTest {
     assertThatIllegalArgumentException().isThrownBy(() -> new CaptureLimits(0, 1, 1));
     assertThatIllegalArgumentException().isThrownBy(() -> new CaptureLimits(1, 0, 1));
     assertThatIllegalArgumentException().isThrownBy(() -> new CaptureLimits(1, 1, 0));
+  }
+
+  private static void executeWith(String sql, Object... parameters) {
+    ExecutionRecorder.start()
+        .finish(() -> ExecutedSql.single(sql, SqlSyntax.STANDARD, Arrays.asList(parameters)), null);
+  }
+
+  @Test
+  void shouldCountDistinctInputsWithoutKeepingThem() {
+    Measurement measurement =
+        QuerySlope.measure(() -> {
+          executeWith("select name from customers where id = ?", 1L);
+          executeWith("select name from customers where id = ?", 2L);
+          executeWith("select name from customers where id = ?", 2L);
+          executeWith("select name from customers where id = ?", 2);
+          executeWith("select name from customers where id = ?", (Object) null);
+        });
+
+    assertThat(measurement.shapes())
+        .singleElement()
+        .extracting(ShapeStatistics::distinctInputs)
+        .isEqualTo(OptionalLong.of(4));
+  }
+
+  @Test
+  void shouldNotGuessDistinctInputsForOpaqueParametersAndBatches() {
+    Measurement measurement =
+        QuerySlope.measure(() -> {
+          executeWith("select name from customers where id = ?", 1L);
+          executeWith("select name from customers where id = ?", new Object());
+          ExecutionRecorder.start()
+              .finish(
+                  () ->
+                      ExecutedSql.preparedBatch(
+                          "insert into orders values (?)", 2, SqlSyntax.STANDARD),
+                  null);
+        });
+
+    assertThat(measurement.shapes())
+        .extracting(ShapeStatistics::distinctInputs)
+        .containsOnly(OptionalLong.empty());
+  }
+
+  @Test
+  void shouldReportThatNoDataSourceIsInstrumented() {
+    // Nothing in this module registers instrumentation.
+    assertThat(QuerySlope.measure(() -> {}).isInstrumentationPresent()).isFalse();
+  }
+
+  private enum Status {
+    PAID;
+
+    @Override
+    public String toString() {
+      throw new IllegalStateException("not printable");
+    }
+  }
+
+  @Test
+  void shouldCompareDatesAndEnumsPrecisely() {
+    Measurement measurement =
+        QuerySlope.measure(() -> {
+          executeWith("select id from orders where created = ?", new Date(1_000));
+          executeWith("select id from orders where created = ?", new Date(1_001));
+          executeWith("select id from orders where created = ?", Status.PAID);
+        });
+
+    assertThat(measurement.shapes().get(0).distinctInputs()).isEqualTo(OptionalLong.of(3));
+  }
+
+  @Test
+  void shouldStopComparingInputsAtTheLimit() {
+    CaptureOptions options = CaptureOptions.DEFAULT.withLimits(new CaptureLimits(1, 10, 100));
+    Measurement measurement =
+        QuerySlope.measure(
+            options,
+            () -> {
+              executeWith("select name from customers where id = ?", 1);
+              executeWith("select name from customers where id = ?", 1);
+              executeWith("select name from products where id = ?", 1);
+            });
+
+    assertThat(measurement.shapes())
+        .extracting(ShapeStatistics::distinctInputs)
+        .containsExactly(OptionalLong.of(1), OptionalLong.empty());
+  }
+
+  @Test
+  void shouldLeaveUnknownCallSitesOut() {
+    Measurement measurement =
+        QuerySlope.measure(
+            CaptureOptions.DEFAULT.withCallSitesIn("com.example.shop"),
+            () -> execute("select name from customers"));
+
+    assertThat(measurement.shapes().get(0).callSites()).isEmpty();
+  }
+
+  @Test
+  void shouldIgnoreExcludedThreads() throws InterruptedException {
+    Measurement measurement =
+        QuerySlope.measure(() -> {
+          Thread fixture =
+              new Thread(() -> {
+                ThreadExclusion outer = ExecutionRecorder.excludeCurrentThread();
+                ExecutionRecorder.excludeCurrentThread().close();
+                execute("insert into orders values (1)");
+                outer.close();
+              });
+          fixture.start();
+          fixture.join();
+        });
+
+    assertThat(measurement.isComplete()).isTrue();
+    assertThat(ThreadExclusion.isActive()).isFalse();
   }
 }

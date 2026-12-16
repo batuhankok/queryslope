@@ -1,5 +1,7 @@
 package me.batuhan.queryslope.core;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -16,17 +18,32 @@ public final class ExecutedSql {
   final boolean batch;
   final SqlSyntax syntax;
 
+  /** The parameters of a single execution, or {@code null} for a batch. */
+  final List<Object> parameters;
+
   private ExecutedSql(
-      List<String> statements, int entriesPerStatement, boolean batch, SqlSyntax syntax) {
+      List<String> statements,
+      int entriesPerStatement,
+      boolean batch,
+      SqlSyntax syntax,
+      List<Object> parameters) {
     this.statements = statements;
     this.entriesPerStatement = entriesPerStatement;
     this.batch = batch;
     this.syntax = Objects.requireNonNull(syntax, "syntax");
+    this.parameters = parameters;
   }
 
-  /** Describes a call that executed one statement. */
-  public static ExecutedSql single(String sql, SqlSyntax syntax) {
-    return new ExecutedSql(List.of(sql), 1, false, syntax);
+  /**
+   * Describes a call that executed one statement.
+   *
+   * @param parameters everything that identifies the bound values, in a stable order. The values
+   *     are only compared with other executions and then discarded
+   */
+  public static ExecutedSql single(String sql, SqlSyntax syntax, List<?> parameters) {
+    // Parameters may be null, which List.copyOf rejects.
+    List<Object> copy = Collections.unmodifiableList(new ArrayList<>(parameters));
+    return new ExecutedSql(List.of(sql), 1, false, syntax, copy);
   }
 
   /**
@@ -38,11 +55,11 @@ public final class ExecutedSql {
     if (entries < 0) {
       throw new IllegalArgumentException("entries must not be negative");
     }
-    return new ExecutedSql(List.of(sql), entries, true, syntax);
+    return new ExecutedSql(List.of(sql), entries, true, syntax, null);
   }
 
   /** Describes a call that executed a list of complete statements. */
   public static ExecutedSql statementBatch(List<String> statements, SqlSyntax syntax) {
-    return new ExecutedSql(List.copyOf(statements), 1, true, syntax);
+    return new ExecutedSql(List.copyOf(statements), 1, true, syntax, null);
   }
 }

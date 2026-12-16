@@ -4,33 +4,62 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
- * Entry point for instrumentation modules. Applications use {@link QuerySlope} instead.
+ * Entry point for instrumentation and test framework modules. Applications use {@link QuerySlope}
+ * instead.
  *
- * <p>Call {@link #start()} right before an execution and {@link InFlight#finish} right after it, on
- * the same thread. Neither method throws because of a recording problem, so instrumentation cannot
- * change the outcome of the observed call.
+ * <p>Instrumentation calls {@link #start()} right before an execution and {@link InFlight#finish}
+ * right after it, on the same thread. Neither method throws because of a recording problem, so
+ * instrumentation cannot change the outcome of the observed call.
  *
  * @since 1.0.0
  */
 public final class ExecutionRecorder {
 
+  private static volatile boolean instrumentationPresent;
+
   private ExecutionRecorder() {}
+
+  /**
+   * Announces that a data source was instrumented. Measurements taken before the first call report
+   * that {@linkplain Measurement#isInstrumentationPresent() instrumentation is missing}.
+   */
+  public static void registerInstrumentation() {
+    instrumentationPresent = true;
+  }
+
+  static boolean isInstrumentationPresent() {
+    return instrumentationPresent;
+  }
 
   /**
    * Marks the start of an execution on the current thread.
    *
    * <p>If the thread has no open capture while other threads do, the execution is reported to them
-   * through {@link Measurement#unattributedExecutionCount()}.
+   * through {@link Measurement#unattributedExecutionCount()}, unless the thread is {@linkplain
+   * #excludeCurrentThread() excluded}.
    *
    * @return a handle that must be finished
    */
   public static InFlight start() {
     ActiveCapture capture = ActiveCapture.current();
     if (capture == null) {
-      ActiveCapture.reportUnattributedExecution();
+      if (!ThreadExclusion.isActive()) {
+        ActiveCapture.reportUnattributedExecution();
+      }
       return InFlight.IGNORED;
     }
     return new InFlight(capture, System.nanoTime());
+  }
+
+  /**
+   * Declares that executions of the current thread outside a capture are unrelated to captures on
+   * other threads. Test frameworks use this for fixtures, so that tests running in parallel do not
+   * make each other's measurements incomplete.
+   *
+   * @return the exclusion, which must be closed on the same thread. Exclusions may be nested
+   */
+  public static ThreadExclusion excludeCurrentThread() {
+    return ThreadExclusion.open();
   }
 
   /** An execution that has started but not finished. */

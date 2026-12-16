@@ -14,13 +14,19 @@ concurrency:
 
 jobs:
   verify:
-    name: Java ${{ matrix.java }}
+    name: Java ${{ matrix.java }}, Spring Boot ${{ matrix.spring-boot }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         java: ['17', '21', '25']
+        spring-boot: ['3.5.16', '4.2.1']
+        include:
+          - java: '17'
+            spring-boot: '4.0.11'
+          - java: '17'
+            spring-boot: '4.1.4'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,13 +37,17 @@ jobs:
           java-version: ${{ matrix.java }}
           cache: maven
       - name: Build and test
-        run: ./mvnw --batch-mode --no-transfer-progress clean verify javadoc:javadoc
+        run: >
+          ./mvnw --batch-mode --no-transfer-progress clean verify javadoc:javadoc
+          -Dspring-boot.version=${{ matrix.spring-boot }}
       - name: Run the quickstart
         run: ./mvnw --batch-mode --quiet -pl examples/jdbc-quickstart -am -Prun-example verify
       - name: Keep test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-reports-java-${{ matrix.java }}
-          path: '**/target/surefire-reports/'
+          name: test-reports-java-${{ matrix.java }}-boot-${{ matrix.spring-boot }}
+          path: |
+            **/target/surefire-reports/
+            **/target/failsafe-reports/
           retention-days: 7

@@ -3,10 +3,12 @@ package me.batuhan.queryslope.core;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -22,6 +24,9 @@ final class ActiveCapture {
   private static final ThreadLocal<ActiveCapture> CURRENT = new ThreadLocal<>();
   private static final Set<ActiveCapture> OPEN = ConcurrentHashMap.newKeySet();
 
+  private static final int MAX_CALL_SITES_PER_SHAPE = 5;
+
+  private final CaptureOptions options;
   private final CaptureLimits limits;
   private final ActiveCapture parent;
   private final long startNanos;
@@ -32,6 +37,8 @@ final class ActiveCapture {
       new EnumMap<>(StatementCategory.class);
   private final Totals totals = new Totals();
   private int remainingDetails;
+  private int remainingDigests;
+  private int remainingCallSiteLookups;
   private int identifiedShapes;
   private boolean shapesTruncated;
   private long droppedDetails;
@@ -39,10 +46,13 @@ final class ActiveCapture {
   private long batchEntries;
   private long recordingFailures;
 
-  private ActiveCapture(CaptureLimits limits, ActiveCapture parent) {
-    this.limits = limits;
+  private ActiveCapture(CaptureOptions options, ActiveCapture parent) {
+    this.options = options;
+    this.limits = options.limits();
     this.parent = parent;
     this.remainingDetails = limits.maxExecutionDetails();
+    this.remainingDigests = limits.maxExecutionDetails();
+    this.remainingCallSiteLookups = limits.maxExecutionDetails();
     this.startNanos = System.nanoTime();
   }
 
@@ -56,8 +66,8 @@ final class ActiveCapture {
     }
   }
 
-  static ActiveCapture open(CaptureLimits limits) {
-    ActiveCapture capture = new ActiveCapture(limits, CURRENT.get());
+  static ActiveCapture open(CaptureOptions options) {
+    ActiveCapture capture = new ActiveCapture(options, CURRENT.get());
     OPEN.add(capture);
     CURRENT.set(capture);
     return capture;
@@ -99,14 +109,17 @@ final class ActiveCapture {
       }
     }
 
+    Optional<InputDigest> digest = digest(executed);
+    Optional<CallSiteLocator.Location> location = locateCaller();
     int entries = 0;
     Map<StatementCategory, Integer> entriesByCategory = new EnumMap<>(StatementCategory.class);
     for (Map.Entry<SqlShape, Integer> entry : entriesByShape.entrySet()) {
       entries += entry.getValue();
       entriesByCategory.merge(entry.getKey().category(), entry.getValue(), Integer::sum);
-      totalsByShape
-          .computeIfAbsent(entry.getKey(), shape -> new Totals())
-          .add(entry.getValue(), durationNanos, failure);
+      Totals shapeTotals = totalsByShape.computeIfAbsent(entry.getKey(), shape -> new Totals());
+      shapeTotals.add(entry.getValue(), durationNanos, failure);
+      recordInput(shapeTotals, digest);
+      location.ifPresent(shapeTotals::addCallSite);
     }
     entriesByCategory.forEach((category, count) ->
         totalsByCategory
@@ -118,6 +131,39 @@ final class ActiveCapture {
       batchEntries += entries;
     }
     keepDetails(entriesByShape.keySet(), batch, entries, durationNanos, failure);
+  }
+
+  private static Optional<InputDigest> digest(ExecutedSql executed) {
+    if (executed == null || executed.parameters == null) {
+      return Optional.empty();
+    }
+    try {
+      return InputDigest.of(executed.statements.get(0), executed.parameters);
+    } catch (RuntimeException e) {
+      // Parameter types of the application may fail to describe themselves.
+      return Optional.empty();
+    }
+  }
+
+  private void recordInput(Totals shapeTotals, Optional<InputDigest> digest) {
+    Set<InputDigest> inputs = shapeTotals.inputs;
+    if (inputs == null || (digest.isPresent() && inputs.contains(digest.get()))) {
+      return;
+    }
+    if (digest.isEmpty() || remainingDigests == 0) {
+      shapeTotals.inputs = null;
+    } else {
+      inputs.add(digest.get());
+      remainingDigests--;
+    }
+  }
+
+  private Optional<CallSiteLocator.Location> locateCaller() {
+    if (options.applicationPackages().isEmpty() || remainingCallSiteLookups == 0) {
+      return Optional.empty();
+    }
+    remainingCallSiteLookups--;
+    return CallSiteLocator.locate(options.applicationPackages());
   }
 
   private SqlShape shapeOf(String statement, SqlSyntax syntax) {
@@ -211,13 +257,26 @@ final class ActiveCapture {
     private long statements;
     private long failures;
     private long durationNanos;
+    private long longestNanos;
+
+    /** Becomes {@code null} once the number of distinct inputs can no longer be determined. */
+    private Set<InputDigest> inputs = new HashSet<>();
+
+    private final Map<CallSiteLocator.Location, Long> callSites = new LinkedHashMap<>();
 
     private void add(int entries, long nanos, Throwable failure) {
       executions++;
       statements += entries;
       durationNanos += nanos;
+      longestNanos = Math.max(longestNanos, nanos);
       if (failure != null) {
         failures++;
+      }
+    }
+
+    private void addCallSite(CallSiteLocator.Location location) {
+      if (callSites.containsKey(location) || callSites.size() < MAX_CALL_SITES_PER_SHAPE) {
+        callSites.merge(location, 1L, Long::sum);
       }
     }
 
@@ -238,7 +297,22 @@ final class ActiveCapture {
     }
 
     private ShapeStatistics toStatistics(SqlShape shape) {
-      return new ShapeStatistics(shape, executions, statements, failures, duration());
+      return new ShapeStatistics(
+          shape,
+          executions,
+          statements,
+          failures,
+          inputs == null ? OptionalLong.empty() : OptionalLong.of(inputs.size()),
+          duration(),
+          Duration.ofNanos(longestNanos),
+          callSites.entrySet().stream()
+              .map(entry ->
+                  new CallSite(
+                      entry.getKey().className(),
+                      entry.getKey().methodName(),
+                      entry.getKey().lineNumber(),
+                      entry.getValue()))
+              .toList());
     }
   }
 }

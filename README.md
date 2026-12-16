@@ -4,45 +4,124 @@ Know how your queries scale.
 
 ## Your tests pass with 10 records. What happens with 10,000?
 
-QuerySlope counts the SQL statements that a piece of Java code executes. Wrap a `DataSource`, run the
-code inside a measurement and assert on the result.
+QuerySlope counts the SQL statements that your code executes during a test. It runs the same test with
+growing datasets, reports how the number of queries changes and fails the test if a query repeats for each
+record.
 
-Version 1.0.0 is under development and has not been published to Maven Central. The current
-code measures plain JDBC access. Spring Boot, JUnit and reporting support are not available yet.
+Version 1.0.0 is under development and has not been published to Maven Central. Reports, the dashboard
+and the build plugins are not available yet.
 
-## Run the example
+## Quick start with Spring Boot
 
-The quickstart needs Java 17 or later and no database installation.
-
-```bash
-./mvnw -q -pl examples/jdbc-quickstart -am -Prun-example verify
-```
-
-It loads orders together with the customer name, once with a lookup per order and once with a join. The
-output shows the number of executed queries:
-
-```text
-orders  lookup per order   join
-     1                 2      1
-    10                11      1
-   100               101      1
-  1000              1001      1
-```
-
-The code is in [examples/jdbc-quickstart](examples/jdbc-quickstart).
-
-## Measure your own code
-
-Install the snapshot into your local Maven repository with `./mvnw install`, then add the dependency:
+Install the snapshot into your local Maven repository with `./mvnw install -DskipTests`, then add one
+dependency next to `spring-boot-starter-test`:
 
 ```xml
 <dependency>
   <groupId>me.batuhan.queryslope</groupId>
-  <artifactId>queryslope-jdbc</artifactId>
+  <artifactId>queryslope-spring-boot-test</artifactId>
   <version>1.0.0-SNAPSHOT</version>
   <scope>test</scope>
 </dependency>
 ```
+
+```java
+@SpringBootTest
+@EnableQuerySlope
+@Transactional
+class OrderServiceTest {
+
+  @Autowired OrderFixture fixture;
+  @Autowired OrderService orderService;
+
+  @QueryScalingTest(sizes = {1, 10, 100, 1000})
+  @RecordCallSites
+  void shouldLoadOrders(int size, QuerySlopeScope scope) {
+    fixture.createOrders(size);
+
+    List<OrderSummary> orders = scope.capture(() -> orderService.findAll()).value();
+
+    assertThat(orders).hasSize(size);
+  }
+}
+```
+
+The test runs once per size. If `findAll` loads the customer of each order lazily, it fails with this
+message. The output comes from the project's own integration test on PostgreSQL 17:
+
+```text
+Query scaling check failed for LazyLoadingCase.shouldLoadOrders
+
+1 query repeats for each record (N+1).
+
+    size   queries   selects  statements      ms
+       1         2         2           2      41
+      10        11        11          11       7
+     100       101       101         101      39
+    1000      1001      1001        1001     202
+
+Growth: LINEAR. Each additional record costs about 1.00 queries.
+
+N+1 query: select c1_0.id, c1_0.name from customers c1_0 where c1_0.id = ?
+  executions by size: 1=1, 10=10, 100=100, 1000=1000
+  Each additional record costs about 1.00 queries.
+      at com.example.shop.OrderService.lambda$summarize$0(OrderService.java:31)
+```
+
+With a join fetch, the same test executes one query for every size and passes.
+[Scaling tests](docs/scaling-tests.md) describes fixtures, growth rules and policies.
+
+## Limit the queries of a test
+
+```java
+@Test
+@MaxQueries(2)
+@NoWrites
+void shouldShowAnOrder() {
+  orderService.find(orderId);
+}
+```
+
+| Annotation | Fails the test if |
+| --- | --- |
+| `@MaxQueries(n)` | more than n JDBC executions ran |
+| `@MaxSelects(n)`, `@MaxInserts(n)`, `@MaxUpdates(n)` | more than n executions of this kind ran |
+| `@NoDeletes` | a `DELETE` ran |
+| `@NoWrites` | a statement modified rows or the schema, or called a procedure |
+| `@NoNPlusOne` | a `SELECT` ran at least five times with different parameters |
+
+Annotations on a method replace the same annotation on the class. To measure only a part of a test, declare
+a `QuerySlopeScope` parameter:
+
+```java
+@Test
+void shouldRenameACustomer(QuerySlopeScope scope) {
+  Measurement measurement = scope.measure(() -> customerService.rename(id, "New name"));
+
+  QuerySlopeAssertions.assertThat(measurement).hasAtMostUpdates(1).hasNoDeletes();
+}
+```
+
+## What is measured
+
+- Annotations measure the body of the test method. `@BeforeEach`, `@AfterEach` and the surrounding
+  transaction are excluded. A scope measures only its callback.
+- If a JPA persistence context is bound to the test transaction, it is flushed and cleared before a
+  measurement, and the second-level cache is evicted. Entities of the fixture are detached afterwards.
+- The persistence context is flushed again before the measurement ends, so that pending changes count.
+- An execution is one call to a JDBC `execute` method. A batch of 50 inserts is one execution with 50
+  statements.
+- Failed executions are counted. The result contains the exception type and SQLSTATE, but not the message.
+- Statements are stored without literals, numbers and comments. SQL that cannot be redacted reliably is
+  counted without its text.
+- Bind values are never stored. Salted hashes tell identical and different parameters apart while a
+  measurement runs. Only the number of distinct combinations is reported.
+- Memory use is bounded. `Measurement.isTruncated()` reports dropped details. Counts stay exact.
+
+## Without Spring
+
+Use `queryslope-junit5` with `QuerySlopeDataSource.wrap(dataSource)` for the same annotations, or
+`queryslope-jdbc` without a test framework:
 
 ```java
 DataSource observed = QuerySlopeDataSource.wrap(dataSource);
@@ -54,34 +133,50 @@ assertThat(measurement.isComplete()).isTrue();
 assertThat(measurement.executionCount(StatementCategory.SELECT)).isEqualTo(1);
 ```
 
-Use `QuerySlope.capture` to keep the return value, or `QuerySlope.attempt` to measure code that is
-expected to fail. Statements executed before or after the callback are not part of the result.
+The [quickstart](examples/jdbc-quickstart) runs this code without a database installation:
 
-## What is measured
+```bash
+./mvnw -q -pl examples/jdbc-quickstart -am -Prun-example verify
+```
 
-- An execution is one call to a JDBC `execute` method. A batch of 50 inserts is one execution with 50
-  statements.
-- Failed executions are counted. The result contains the exception type and SQLSTATE, but not the message.
-- Statements are stored without literals, numbers and comments. Bind values are never recorded.
-- SQL that cannot be redacted reliably is counted without its text. Text is retained most often on
-  PostgreSQL and H2, whose quoting rules QuerySlope knows.
-- Memory use is bounded. `Measurement.isTruncated()` reports dropped details. Counts stay exact.
+## Supported versions
+
+QuerySlope requires Java 17 or later. The test suite runs against these versions:
+
+| Spring Boot | JUnit Jupiter | Hibernate |
+| --- | --- | --- |
+| 3.5.16 | 5.12.2 | 6.6.53 |
+| 4.0.11 | 6.0.3 | 7.2.26 |
+| 4.1.4 | 6.0.3 | 7.4.18 |
+| 4.2.1 | 6.1.3 | 7.4.18 |
+
+Spring Boot 3.5 reached the end of its open source support on June 30, 2026. The integration tests use
+PostgreSQL 17 and H2.
 
 ## Limitations
 
-- A measurement covers the thread that opened it. Queries on threads without a measurement make it
-  incomplete, which `Measurement.isComplete()` reports.
-- Queries that start on other threads after the callback returned are not detected.
-- A data source that was not wrapped looks like code without queries.
+- A measurement covers the thread that opened it. Queries on other threads, such as those of an embedded web
+  server, make it incomplete, and all assertions fail. Queries that start after the measurement ended are not
+  detected.
+- Without `@EnableQuerySlope`, a data source that was not wrapped looks like code without queries. This is
+  only detected if no data source was wrapped at all, or by a scaling test that records no query.
+- `@EnableQuerySlope` replaces `DataSource` beans with wrappers. Inject them as `DataSource`, not as
+  `HikariDataSource`.
 - Execution time excludes fetching rows from the result set.
 - Statements that fail while being prepared are not executions and are not counted.
 - Statements reached by unwrapping a connection, or through `ResultSet.getStatement()`, are not observed.
+- Spring can pass the transaction of a running test on to threads that JUnit starts for parallel tests. Those
+  tests then fail with "Cannot start new transaction without ending existing transaction". This also happens
+  without QuerySlope.
 
 ## Build
 
 ```bash
 ./mvnw clean verify
 ```
+
+The integration tests start PostgreSQL in a container. Add `-DskipITs` to build without a container
+runtime. Select another Spring Boot version with `-Dspring-boot.version=4.2.1`.
 
 The formatting check runs on Java 21 and later. Use `./mvnw spotless:apply` to format the sources.
 

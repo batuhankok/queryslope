@@ -7,7 +7,8 @@ package me.batuhan.queryslope.core;
  * happened. Every limit must be positive.
  *
  * @param maxExecutionDetails the most execution details to keep. A batch of statements counts once
- *     per distinct shape it contains
+ *     per distinct shape it contains. The number of compared inputs and of call site lookups is
+ *     bounded by the same value
  * @param maxShapes the most distinct shapes to keep
  * @param maxShapeLength the longest normalized text to keep, in characters
  * @since 1.0.0

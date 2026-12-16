@@ -7,6 +7,7 @@ import java.sql.SQLFeatureNotSupportedException;
 import java.util.Objects;
 import java.util.logging.Logger;
 import javax.sql.DataSource;
+import me.batuhan.queryslope.core.ExecutionRecorder;
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.proxy.ProxyConfig;
 import net.ttddyy.dsproxy.proxy.ProxyJdbcObject;
@@ -32,6 +33,7 @@ public final class QuerySlopeDataSource implements DataSource, AutoCloseable {
 
   private QuerySlopeDataSource(DataSource target) {
     this.target = target;
+    ExecutionRecorder.registerInstrumentation();
   }
 
   /**

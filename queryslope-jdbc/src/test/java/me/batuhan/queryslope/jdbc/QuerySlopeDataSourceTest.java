@@ -18,6 +18,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalLong;
 import java.util.UUID;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
@@ -30,6 +31,7 @@ import me.batuhan.queryslope.core.Captured;
 import me.batuhan.queryslope.core.ExecutionFailure;
 import me.batuhan.queryslope.core.Measurement;
 import me.batuhan.queryslope.core.QuerySlope;
+import me.batuhan.queryslope.core.ShapeStatistics;
 import me.batuhan.queryslope.core.StatementCategory;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.AfterEach;
@@ -99,6 +101,22 @@ class QuerySlopeDataSourceTest {
           assertThat(shape.executions()).isEqualTo(2);
         });
     assertThat(captured.measurement().isComplete()).isTrue();
+  }
+
+  @Test
+  void shouldTellIdenticalAndDifferentParametersApart() throws SQLException {
+    Measurement measurement =
+        QuerySlope.measure(() -> {
+          findName(1);
+          findName(2);
+          findName(2);
+        });
+
+    assertThat(measurement.isInstrumentationPresent()).isTrue();
+    assertThat(measurement.shapes())
+        .singleElement()
+        .extracting(ShapeStatistics::distinctInputs)
+        .isEqualTo(OptionalLong.of(2));
   }
 
   @Test

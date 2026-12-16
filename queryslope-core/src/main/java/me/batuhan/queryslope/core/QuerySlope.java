@@ -18,7 +18,8 @@ import java.util.Objects;
  * <p>A capture belongs to the thread that opened it. Captures on different threads do not affect
  * each other. Executions on a thread without a capture are not counted. Every capture open at that
  * moment reports them through {@link Measurement#unattributedExecutionCount()} and becomes
- * {@linkplain Measurement#isComplete() incomplete}. Two situations stay invisible: asynchronous
+ * {@linkplain Measurement#isComplete() incomplete}, unless the thread was {@linkplain
+ * ExecutionRecorder#excludeCurrentThread() excluded}. Two situations stay invisible: asynchronous
  * work that starts its SQL after the callback returned, and work on another thread that opened its
  * own capture.
  *
@@ -39,19 +40,19 @@ public final class QuerySlope {
    * @throws X the original exception if the work fails
    */
   public static <X extends Throwable> Measurement measure(ThrowingRunnable<X> work) throws X {
-    return measure(CaptureLimits.DEFAULT, work);
+    return measure(CaptureOptions.DEFAULT, work);
   }
 
   /**
-   * Measures work without a result, using custom limits.
+   * Measures work without a result, using custom options.
    *
    * @throws X the original exception if the work fails
    */
   public static <X extends Throwable> Measurement measure(
-      CaptureLimits limits, ThrowingRunnable<X> work) throws X {
+      CaptureOptions options, ThrowingRunnable<X> work) throws X {
     Objects.requireNonNull(work, "work");
     return QuerySlope.<Void, X>capture(
-            limits,
+            options,
             () -> {
               work.run();
               return null;
@@ -65,19 +66,19 @@ public final class QuerySlope {
    * @throws X the original exception if the work fails
    */
   public static <T, X extends Throwable> Captured<T> capture(ThrowingSupplier<T, X> work) throws X {
-    return capture(CaptureLimits.DEFAULT, work);
+    return capture(CaptureOptions.DEFAULT, work);
   }
 
   /**
-   * Measures work and keeps its result, using custom limits.
+   * Measures work and keeps its result, using custom options.
    *
    * @throws X the original exception if the work fails
    */
   public static <T, X extends Throwable> Captured<T> capture(
-      CaptureLimits limits, ThrowingSupplier<T, X> work) throws X {
-    Objects.requireNonNull(limits, "limits");
+      CaptureOptions options, ThrowingSupplier<T, X> work) throws X {
+    Objects.requireNonNull(options, "options");
     Objects.requireNonNull(work, "work");
-    ActiveCapture capture = ActiveCapture.open(limits);
+    ActiveCapture capture = ActiveCapture.open(options);
     T value;
     Measurement measurement;
     try {
@@ -93,17 +94,17 @@ public final class QuerySlope {
    * AssertionError}, so inspect {@link Attempt#failure()}.
    */
   public static <T> Attempt<T> attempt(ThrowingSupplier<T, ?> work) {
-    return attempt(CaptureLimits.DEFAULT, work);
+    return attempt(CaptureOptions.DEFAULT, work);
   }
 
   /**
-   * Measures work that may fail, using custom limits. Nothing is rethrown, including errors such as
-   * {@link AssertionError}, so inspect {@link Attempt#failure()}.
+   * Measures work that may fail, using custom options. Nothing is rethrown, including errors such
+   * as {@link AssertionError}, so inspect {@link Attempt#failure()}.
    */
-  public static <T> Attempt<T> attempt(CaptureLimits limits, ThrowingSupplier<T, ?> work) {
-    Objects.requireNonNull(limits, "limits");
+  public static <T> Attempt<T> attempt(CaptureOptions options, ThrowingSupplier<T, ?> work) {
+    Objects.requireNonNull(options, "options");
     Objects.requireNonNull(work, "work");
-    ActiveCapture capture = ActiveCapture.open(limits);
+    ActiveCapture capture = ActiveCapture.open(options);
     T value = null;
     Throwable failure = null;
     try {
