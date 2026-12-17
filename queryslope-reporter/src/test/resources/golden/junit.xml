@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="QuerySlope" tests="6" failures="2" errors="2" skipped="1" time="0.177">
+    <testcase classname="billing.com.example.billing.InvoiceTest" name="shouldBeSkipped()" time="0.000">
+      <skipped message="The test was aborted."/>
+    </testcase>
+    <testcase classname="billing.com.example.billing.InvoiceTest" name="shouldCallARemoteService()" time="0.002">
+      <failure message="The measurement is incomplete. Executions on other threads without a measurement: 1." type="QueryLimitViolation">The measurement is incomplete. Executions on other threads without a measurement: 1.</failure>
+    </testcase>
+    <testcase classname="billing.com.example.billing.InvoiceTest" name="shouldFail()" time="0.000">
+      <error message="The test failed, so its queries were not analyzed." type="java.lang.IllegalStateException"/>
+    </testcase>
+    <testcase classname="billing.com.example.billing.InvoiceTest" name="shouldStayWithinLimits()" time="0.003"/>
+    <testcase classname="com.example.shop.OrderServiceTest" name="shouldLoadCustomers(int)" time="0.002">
+      <error message="The test failed, so its queries were not analyzed." type="unknown"/>
+    </testcase>
+    <testcase classname="com.example.shop.OrderServiceTest" name="shouldLoadOrders(int)" time="0.171">
+      <failure message="1 query repeats for each record (N+1)." type="QueryLimitViolation">1 query repeats for each record (N+1).</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

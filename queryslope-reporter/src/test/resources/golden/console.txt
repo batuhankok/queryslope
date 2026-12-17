@@ -1,0 +1,23 @@
+6 tests measured. 2 tests violated query limits. 2 tests failed for other reasons. 1 test was aborted.
+
+Limit violated: billing:com.example.billing.InvoiceTest#shouldCallARemoteService()
+  The measurement is incomplete. Executions on other threads without a measurement: 1.
+
+Test failed: billing:com.example.billing.InvoiceTest#shouldFail()
+
+Test failed: com.example.shop.OrderServiceTest#shouldLoadCustomers(int)
+
+Limit violated: com.example.shop.OrderServiceTest#shouldLoadOrders(int)
+  1 query repeats for each record (N+1).
+
+Baseline comparison: 1 regression.
+  5 tests are not part of the baseline.
+
+REGRESSED: com.example.shop.OrderServiceTest#shouldLoadOrders(int)
+  Size 1: the number of queries increased from 1 to 2.
+  Size 10: the number of queries increased from 1 to 11.
+  Size 100: the number of queries increased from 1 to 101.
+  The number of N+1 queries increased from 0 to 1.
+  0 to 100 x select name from customers where id = ?
+  0 to 1 x select reference, customer_id from orders
+  1 to 0 x select o.reference, c.name from orders o join customers c on c.id = o.customer_id

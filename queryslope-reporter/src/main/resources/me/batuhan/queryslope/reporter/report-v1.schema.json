@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QuerySlope report",
+  "description": "Format version 1 of reports and baselines. Baselines contain no timestamps, timings or call sites.",
+  "type": "object",
+  "required": ["format", "version", "environment", "tests"],
+  "properties": {
+    "format": {"enum": ["queryslope-report", "queryslope-baseline"]},
+    "version": {"const": 1},
+    "generatedAt": {"type": "string", "format": "date-time"},
+    "environment": {
+      "description": "Versions of the runtime and of known libraries.",
+      "type": "object",
+      "additionalProperties": {"type": "array", "items": {"type": "string"}}
+    },
+    "tests": {"type": "array", "items": {"$ref": "#/$defs/test"}}
+  },
+  "if": {"properties": {"format": {"const": "queryslope-report"}}},
+  "then": {"required": ["generatedAt"]},
+  "else": {"not": {"required": ["generatedAt"]}},
+  "$defs": {
+    "count": {"type": "integer", "minimum": 0},
+    "growth": {"enum": ["CONSTANT", "BATCHED", "LINEAR", "SUPERLINEAR", "INCONCLUSIVE"]},
+    "category": {
+      "enum": ["SELECT", "INSERT", "UPDATE", "DELETE", "MERGE", "DDL", "CALL", "OTHER", "UNKNOWN"]
+    },
+    "test": {
+      "type": "object",
+      "required": ["id", "kind", "outcome", "databases", "violations", "samples", "statements"],
+      "properties": {
+        "module": {"type": "string"},
+        "id": {"type": "string"},
+        "kind": {"enum": ["LIMITS", "SCALING", "MEASUREMENT"]},
+        "outcome": {"enum": ["PASSED", "FAILED", "ABORTED"]},
+        "failureType": {"type": "string"},
+        "databases": {"type": "array", "items": {"type": "string"}},
+        "limits": {"type": "object", "additionalProperties": {"$ref": "#/$defs/count"}},
+        "policy": {
+          "type": "object",
+          "required": ["failOnNPlusOne", "failOnInconclusive"],
+          "properties": {
+            "failOnNPlusOne": {"type": "boolean"},
+            "failOnInconclusive": {"type": "boolean"},
+            "maxQueryGrowthRatio": {"type": "number"}
+          }
+        },
+        "violations": {"type": "array", "items": {"type": "string"}},
+        "growth": {
+          "type": "object",
+          "required": ["type", "queriesPerRecord", "explanation"],
+          "properties": {
+            "type": {"$ref": "#/$defs/growth"},
+            "queriesPerRecord": {"type": "number"},
+            "explanation": {"type": "string"}
+          }
+        },
+        "samples": {"type": "array", "items": {"$ref": "#/$defs/sample"}},
+        "statements": {"type": "array", "items": {"$ref": "#/$defs/statement"}}
+      }
+    },
+    "sample": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "size": {"$ref": "#/$defs/count"},
+        "status": {"enum": ["MEASURED", "FAILED", "ABORTED", "NOT_MEASURED", "NOT_RUN"]},
+        "executions": {"$ref": "#/$defs/count"},
+        "statements": {"$ref": "#/$defs/count"},
+        "failedExecutions": {"$ref": "#/$defs/count"},
+        "executionsByCategory": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/category"},
+          "additionalProperties": {"$ref": "#/$defs/count"}
+        },
+        "complete": {"type": "boolean"},
+        "truncated": {"type": "boolean"},
+        "elapsedMicros": {"$ref": "#/$defs/count"}
+      },
+      "if": {"properties": {"status": {"const": "MEASURED"}}},
+      "then": {
+        "required": [
+          "executions", "statements", "failedExecutions", "executionsByCategory", "complete", "truncated"
+        ]
+      }
+    },
+    "statement": {
+      "type": "object",
+      "required": ["category", "executions", "nPlusOne"],
+      "properties": {
+        "category": {"$ref": "#/$defs/category"},
+        "fingerprint": {"type": "string"},
+        "text": {"type": "string"},
+        "executions": {
+          "description": "One count for each sample, in the order of the samples.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/count"}
+        },
+        "growth": {"$ref": "#/$defs/growth"},
+        "nPlusOne": {"type": "boolean"},
+        "longestMicros": {"$ref": "#/$defs/count"},
+        "callSites": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

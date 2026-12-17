@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
+import java.util.Map;
 import me.batuhan.queryslope.analysis.QueryFinding.Type;
 import me.batuhan.queryslope.core.Measurement;
 import me.batuhan.queryslope.core.QuerySlope;
@@ -171,6 +172,16 @@ class QueryExpectationsTest {
             "The measurement is incomplete. Executions on other threads without a measurement: 1.");
     assertThatCode(() -> check(measurement).allowingIncompleteMeasurement().hasAtMostQueries(10))
         .doesNotThrowAnyException();
+  }
+
+  @Test
+  void shouldNameTheConfiguredLimits() {
+    QueryExpectations expectations =
+        QueryExpectations.none().maxQueries(2).noWrites().noNPlusOne(5);
+
+    assertThat(expectations.limits())
+        .containsOnly(
+            Map.entry("maxQueries", 2), Map.entry("noWrites", 0), Map.entry("noNPlusOne", 5));
   }
 
   @Test

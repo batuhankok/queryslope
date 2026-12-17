@@ -2,6 +2,7 @@ package me.batuhan.queryslope.junit5;
 
 import java.lang.annotation.Annotation;
 import java.util.Optional;
+import java.util.function.Supplier;
 import me.batuhan.queryslope.analysis.QueryExpectations;
 import me.batuhan.queryslope.core.CaptureOptions;
 import me.batuhan.queryslope.core.Captured;
@@ -21,6 +22,12 @@ final class TestMeasurements {
 
   static Store store(ExtensionContext context) {
     return context.getStore(NAMESPACE);
+  }
+
+  /** Returns the value of a context and creates it on first use. */
+  @SuppressWarnings("deprecation") // Its replacement, computeIfAbsent, requires JUnit 6.0.
+  static <T> T shared(ExtensionContext context, Class<T> type, Supplier<T> factory) {
+    return store(context).getOrComputeIfAbsent(type, key -> factory.get(), type);
   }
 
   static <T, X extends Throwable> Captured<T> capture(

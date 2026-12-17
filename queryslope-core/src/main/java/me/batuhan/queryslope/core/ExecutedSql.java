@@ -21,17 +21,22 @@ public final class ExecutedSql {
   /** The parameters of a single execution, or {@code null} for a batch. */
   final List<Object> parameters;
 
+  /** The product name of the database, or {@code null} if it is unknown. */
+  final String database;
+
   private ExecutedSql(
       List<String> statements,
       int entriesPerStatement,
       boolean batch,
       SqlSyntax syntax,
-      List<Object> parameters) {
+      List<Object> parameters,
+      String database) {
     this.statements = statements;
     this.entriesPerStatement = entriesPerStatement;
     this.batch = batch;
     this.syntax = Objects.requireNonNull(syntax, "syntax");
     this.parameters = parameters;
+    this.database = database;
   }
 
   /**
@@ -43,7 +48,7 @@ public final class ExecutedSql {
   public static ExecutedSql single(String sql, SqlSyntax syntax, List<?> parameters) {
     // Parameters may be null, which List.copyOf rejects.
     List<Object> copy = Collections.unmodifiableList(new ArrayList<>(parameters));
-    return new ExecutedSql(List.of(sql), 1, false, syntax, copy);
+    return new ExecutedSql(List.of(sql), 1, false, syntax, copy, null);
   }
 
   /**
@@ -55,11 +60,16 @@ public final class ExecutedSql {
     if (entries < 0) {
       throw new IllegalArgumentException("entries must not be negative");
     }
-    return new ExecutedSql(List.of(sql), entries, true, syntax, null);
+    return new ExecutedSql(List.of(sql), entries, true, syntax, null, null);
   }
 
   /** Describes a call that executed a list of complete statements. */
   public static ExecutedSql statementBatch(List<String> statements, SqlSyntax syntax) {
-    return new ExecutedSql(List.copyOf(statements), 1, true, syntax, null);
+    return new ExecutedSql(List.copyOf(statements), 1, true, syntax, null, null);
+  }
+
+  /** {@return a copy that names the database product, as reported by the JDBC driver} */
+  public ExecutedSql onDatabase(String product) {
+    return new ExecutedSql(statements, entriesPerStatement, batch, syntax, parameters, product);
   }
 }

@@ -3,6 +3,7 @@ package me.batuhan.queryslope.junit5;
 import java.lang.reflect.Method;
 import java.util.Optional;
 import me.batuhan.queryslope.analysis.QueryExpectations;
+import me.batuhan.queryslope.analysis.QueryLimitError;
 import me.batuhan.queryslope.analysis.ScalingSample;
 import me.batuhan.queryslope.analysis.ScalingSample.Status;
 import me.batuhan.queryslope.core.Captured;
@@ -60,9 +61,15 @@ final class ScalingInvocation
   }
 
   private ScalingSample sample(Optional<Throwable> failure) {
-    if (failure.isPresent()) {
-      boolean aborted = failure.get() instanceof TestAbortedException;
-      return ScalingSample.missing(size, aborted ? Status.ABORTED : Status.FAILED);
+    if (failure.isPresent() && failure.get() instanceof TestAbortedException) {
+      return ScalingSample.missing(size, Status.ABORTED);
+    }
+    if (failure.isPresent() && failure.get() instanceof QueryLimitError error) {
+      // The work succeeded, so its measurement is still valid for the analysis.
+      run.addViolations(size, error.violations());
+    } else if (failure.isPresent()) {
+      run.addFailure(size, failure.get());
+      return ScalingSample.missing(size, Status.FAILED);
     }
     return measurement == null
         ? ScalingSample.missing(size, Status.NOT_MEASURED)

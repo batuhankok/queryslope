@@ -7,6 +7,7 @@ import me.batuhan.queryslope.core.ExecutionRecorder;
 import me.batuhan.queryslope.core.Measurement;
 import me.batuhan.queryslope.core.ThreadExclusion;
 import me.batuhan.queryslope.core.ThrowingSupplier;
+import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
@@ -29,6 +30,10 @@ import org.junit.jupiter.api.extension.TestInstancePreConstructCallback;
  *
  * <p>If the test method fails, its exception is reported and the limits are not evaluated.
  *
+ * <p>Results are written to {@code target/queryslope} or {@code build/queryslope}. The
+ * configuration parameters {@code queryslope.report.enabled} and {@code
+ * queryslope.report.directory} change this.
+ *
  * <p>The annotations register this extension. Statements executed by fixtures of registered test
  * classes do not affect measurements of tests that run in parallel. To get the same for the
  * remaining test classes, enable the automatic extension detection of JUnit.
@@ -39,6 +44,7 @@ public final class QuerySlopeExtension
     implements BeforeAllCallback,
         TestInstancePreConstructCallback,
         BeforeEachCallback,
+        AfterEachCallback,
         InvocationInterceptor,
         ParameterResolver {
 
@@ -63,6 +69,13 @@ public final class QuerySlopeExtension
   @Override
   public void beforeEach(ExtensionContext context) {
     excludeThread(context);
+  }
+
+  @Override
+  public void afterEach(ExtensionContext context) {
+    if (!TestMeasurements.isScalingTest(context)) {
+      TestResult.save(context);
+    }
   }
 
   private static void excludeThread(ExtensionContext context) {
@@ -106,6 +119,7 @@ public final class QuerySlopeExtension
       return;
     }
     Measurement measurement = TestMeasurements.capture(context, invocation::proceed).measurement();
+    TestResult.of(context).setBodyMeasurement(measurement);
     expectations.verify(measurement);
   }
 
@@ -118,10 +132,13 @@ public final class QuerySlopeExtension
 
   @Override
   public Object resolveParameter(ParameterContext parameter, ExtensionContext context) {
+    TestResult result = TestResult.of(context);
     return new QuerySlopeScope() {
       @Override
       public <T, X extends Throwable> Captured<T> capture(ThrowingSupplier<T, X> work) throws X {
-        return TestMeasurements.capture(context, work);
+        Captured<T> captured = TestMeasurements.capture(context, work);
+        result.addScopeMeasurement(captured.measurement());
+        return captured;
       }
     };
   }

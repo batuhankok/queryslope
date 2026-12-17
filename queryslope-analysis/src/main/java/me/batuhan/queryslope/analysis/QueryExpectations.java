@@ -1,8 +1,11 @@
 package me.batuhan.queryslope.analysis;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.SortedMap;
+import java.util.TreeMap;
 import java.util.function.Function;
 import me.batuhan.queryslope.analysis.QueryFinding.Type;
 import me.batuhan.queryslope.core.Measurement;
@@ -22,14 +25,19 @@ import me.batuhan.queryslope.core.StatementCategory;
  */
 public final class QueryExpectations {
 
-  private static final QueryExpectations NONE = new QueryExpectations(List.of(), false);
+  private static final QueryExpectations NONE =
+      new QueryExpectations(List.of(), new TreeMap<>(), false);
 
   private final List<Function<Measurement, Optional<String>>> rules;
+  private final SortedMap<String, Integer> limits;
   private final boolean incompleteAllowed;
 
   private QueryExpectations(
-      List<Function<Measurement, Optional<String>>> rules, boolean incompleteAllowed) {
+      List<Function<Measurement, Optional<String>>> rules,
+      SortedMap<String, Integer> limits,
+      boolean incompleteAllowed) {
     this.rules = rules;
+    this.limits = Collections.unmodifiableSortedMap(limits);
     this.incompleteAllowed = incompleteAllowed;
   }
 
@@ -42,36 +50,48 @@ public final class QueryExpectations {
   }
 
   /**
+   * Returns the configured limits by name, for example {@code maxQueries=2}. Rules that reject
+   * every occurrence have the value 0, and {@code noNPlusOne} has its minimum number of
+   * repetitions.
+   */
+  public SortedMap<String, Integer> limits() {
+    return limits;
+  }
+
+  /**
    * Accepts measurements although other threads executed statements at the same time. The limits
    * then apply to the measured thread only.
    */
   public QueryExpectations allowIncomplete() {
-    return new QueryExpectations(rules, true);
+    return new QueryExpectations(rules, limits, true);
   }
 
   public QueryExpectations maxQueries(int limit) {
-    return limit(limit, limit == 1 ? "query" : "queries", Measurement::executionCount);
+    return limit(
+        "maxQueries", limit, limit == 1 ? "query" : "queries", Measurement::executionCount);
   }
 
   public QueryExpectations maxSelects(int limit) {
-    return limit(limit, StatementCategory.SELECT);
+    return limit("maxSelects", limit, StatementCategory.SELECT);
   }
 
   public QueryExpectations maxInserts(int limit) {
-    return limit(limit, StatementCategory.INSERT);
+    return limit("maxInserts", limit, StatementCategory.INSERT);
   }
 
   public QueryExpectations maxUpdates(int limit) {
-    return limit(limit, StatementCategory.UPDATE);
+    return limit("maxUpdates", limit, StatementCategory.UPDATE);
   }
 
   public QueryExpectations noDeletes() {
-    return none("DELETE statements", StatementCategory.DELETE, StatementCategory.UNKNOWN);
+    return none(
+        "noDeletes", "DELETE statements", StatementCategory.DELETE, StatementCategory.UNKNOWN);
   }
 
   /** Rejects every statement that modifies rows or the schema, or that calls a procedure. */
   public QueryExpectations noWrites() {
     return none(
+        "noWrites",
         "writes",
         StatementCategory.INSERT,
         StatementCategory.UPDATE,
@@ -88,24 +108,27 @@ public final class QueryExpectations {
    * @param minRepetitions the number of executions from which a query is suspicious
    */
   public QueryExpectations noNPlusOne(int minRepetitions) {
-    return with(measurement -> {
-      List<QueryFinding> suspects =
-          QueryFindings.repeated(measurement, minRepetitions).stream()
-              .filter(finding -> finding.type() == Type.SUSPECTED_N_PLUS_ONE)
-              .toList();
-      if (suspects.isEmpty()) {
-        return Optional.empty();
-      }
-      StringBuilder text = new StringBuilder("Expected no N+1 queries but found ");
-      text.append(suspects.size()).append(suspects.size() == 1 ? " suspect." : " suspects.");
-      for (QueryFinding suspect : suspects) {
-        text.append("\n  ")
-            .append(suspect.explanation())
-            .append(' ')
-            .append(suspect.statistics().shape());
-      }
-      return Optional.of(text.toString());
-    });
+    return with(
+        "noNPlusOne",
+        minRepetitions,
+        measurement -> {
+          List<QueryFinding> suspects =
+              QueryFindings.repeated(measurement, minRepetitions).stream()
+                  .filter(finding -> finding.type() == Type.SUSPECTED_N_PLUS_ONE)
+                  .toList();
+          if (suspects.isEmpty()) {
+            return Optional.empty();
+          }
+          StringBuilder text = new StringBuilder("Expected no N+1 queries but found ");
+          text.append(suspects.size()).append(suspects.size() == 1 ? " suspect." : " suspects.");
+          for (QueryFinding suspect : suspects) {
+            text.append("\n  ")
+                .append(suspect.explanation())
+                .append(' ')
+                .append(suspect.statistics().shape());
+          }
+          return Optional.of(text.toString());
+        });
   }
 
   /**
@@ -125,13 +148,15 @@ public final class QueryExpectations {
   /**
    * Checks a measurement.
    *
-   * @throws AssertionError if an expectation is violated. The message lists the recorded statements
+   * @throws QueryLimitError if an expectation is violated. The message lists the recorded
+   *     statements
    */
   public void verify(Measurement measurement) {
     List<String> violations = violations(measurement);
     if (!violations.isEmpty()) {
-      throw new AssertionError(
-          String.join("\n", violations) + "\n\n" + MeasurementFormatter.describe(measurement));
+      throw new QueryLimitError(
+          String.join("\n", violations) + "\n\n" + MeasurementFormatter.describe(measurement),
+          violations);
     }
   }
 
@@ -154,8 +179,9 @@ public final class QueryExpectations {
     return Optional.empty();
   }
 
-  private QueryExpectations limit(int limit, StatementCategory category) {
+  private QueryExpectations limit(String name, int limit, StatementCategory category) {
     return limit(
+        name,
         limit,
         category + (limit == 1 ? " execution" : " executions"),
         measurement ->
@@ -163,38 +189,48 @@ public final class QueryExpectations {
                 + measurement.executionCount(StatementCategory.UNKNOWN));
   }
 
-  private QueryExpectations limit(int limit, String subject, Function<Measurement, Long> count) {
+  private QueryExpectations limit(
+      String name, int limit, String subject, Function<Measurement, Long> count) {
     if (limit < 0) {
       throw new IllegalArgumentException("The limit for " + subject + " must not be negative");
     }
-    return with(measurement -> {
-      long actual = count.apply(measurement);
-      return actual <= limit
-          ? Optional.empty()
-          : Optional.of(
-              "Expected at most " + limit + " " + subject + " but recorded " + actual + ".");
-    });
+    return with(
+        name,
+        limit,
+        measurement -> {
+          long actual = count.apply(measurement);
+          return actual <= limit
+              ? Optional.empty()
+              : Optional.of(
+                  "Expected at most " + limit + " " + subject + " but recorded " + actual + ".");
+        });
   }
 
-  private QueryExpectations none(String subject, StatementCategory... categories) {
-    return with(measurement -> {
-      List<String> found = new ArrayList<>();
-      for (StatementCategory category : categories) {
-        long statements = measurement.statementCount(category);
-        if (statements > 0) {
-          found.add(statements + " " + category);
-        }
-      }
-      return found.isEmpty()
-          ? Optional.empty()
-          : Optional.of(
-              "Expected no " + subject + " but recorded " + String.join(", ", found) + ".");
-    });
+  private QueryExpectations none(String name, String subject, StatementCategory... categories) {
+    return with(
+        name,
+        0,
+        measurement -> {
+          List<String> found = new ArrayList<>();
+          for (StatementCategory category : categories) {
+            long statements = measurement.statementCount(category);
+            if (statements > 0) {
+              found.add(statements + " " + category);
+            }
+          }
+          return found.isEmpty()
+              ? Optional.empty()
+              : Optional.of(
+                  "Expected no " + subject + " but recorded " + String.join(", ", found) + ".");
+        });
   }
 
-  private QueryExpectations with(Function<Measurement, Optional<String>> rule) {
-    List<Function<Measurement, Optional<String>>> extended = new ArrayList<>(rules);
-    extended.add(rule);
-    return new QueryExpectations(List.copyOf(extended), incompleteAllowed);
+  private QueryExpectations with(
+      String name, int value, Function<Measurement, Optional<String>> rule) {
+    List<Function<Measurement, Optional<String>>> extendedRules = new ArrayList<>(rules);
+    extendedRules.add(rule);
+    SortedMap<String, Integer> extendedLimits = new TreeMap<>(limits);
+    extendedLimits.put(name, value);
+    return new QueryExpectations(List.copyOf(extendedRules), extendedLimits, incompleteAllowed);
   }
 }

@@ -50,4 +50,5 @@ jobs:
           path: |
             **/target/surefire-reports/
             **/target/failsafe-reports/
+            **/target/queryslope/
           retention-days: 7

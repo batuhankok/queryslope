@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
@@ -36,6 +38,7 @@ final class ActiveCapture {
   private final Map<StatementCategory, Totals> totalsByCategory =
       new EnumMap<>(StatementCategory.class);
   private final Totals totals = new Totals();
+  private final SortedSet<String> databaseProducts = new TreeSet<>();
   private int remainingDetails;
   private int remainingDigests;
   private int remainingCallSiteLookups;
@@ -103,6 +106,9 @@ final class ActiveCapture {
       recordingFailures++;
       entriesByShape.put(SqlShape.omitted(StatementCategory.UNKNOWN, Omission.UNSUPPORTED), 1);
     } else {
+      if (executed.database != null) {
+        databaseProducts.add(executed.database);
+      }
       for (String statement : executed.statements) {
         SqlShape shape = admit(shapeOf(statement, executed.syntax));
         entriesByShape.merge(shape, executed.entriesPerStatement, Integer::sum);
@@ -225,6 +231,10 @@ final class ActiveCapture {
 
   Totals totals() {
     return totals;
+  }
+
+  SortedSet<String> databaseProducts() {
+    return databaseProducts;
   }
 
   long batchExecutions() {

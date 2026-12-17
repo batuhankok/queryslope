@@ -8,8 +8,8 @@ QuerySlope counts the SQL statements that your code executes during a test. It r
 growing datasets, reports how the number of queries changes and fails the test if a query repeats for each
 record.
 
-Version 1.0.0 is under development and has not been published to Maven Central. Reports, the dashboard
-and the build plugins are not available yet.
+Version 1.0.0 is under development and has not been published to Maven Central. The dashboard server,
+the command line and the build plugins are not available yet.
 
 ## Quick start with Spring Boot
 
@@ -101,6 +101,25 @@ void shouldRenameACustomer(QuerySlopeScope scope) {
   QuerySlopeAssertions.assertThat(measurement).hasAtMostUpdates(1).hasNoDeletes();
 }
 ```
+
+## Reports and baselines
+
+Each test run writes `report.html`, `report.json`, `summary.md`, `junit.xml` and `queries.csv` to
+`target/queryslope`, or to `build/queryslope` with Gradle. The page opens without a server or network access.
+
+A recorded baseline makes later runs report every additional query, also if no limit is violated. This
+comparison of a join with a lookup per order comes from the [example project](examples/jdbc-quickstart):
+
+```text
+REGRESSED: com.example.shop.OrderRepository#findAll()
+  Size 1: the number of queries increased from 1 to 2.
+  Size 10: the number of queries increased from 1 to 11.
+  Size 100: the number of queries increased from 1 to 101.
+  Size 1000: the number of queries increased from 1 to 1001.
+  The number of N+1 queries increased from 0 to 1.
+```
+
+[Reports and baselines](docs/reports.md) describes the files, the comparison rules and the configuration.
 
 ## What is measured
 

@@ -1,5 +1,6 @@
 package me.batuhan.queryslope.junit5;
 
+import java.nio.file.Path;
 import org.junit.platform.engine.discovery.DiscoverySelectors;
 import org.junit.platform.testkit.engine.EngineExecutionResults;
 import org.junit.platform.testkit.engine.EngineTestKit;
@@ -14,13 +15,26 @@ final class Fixtures {
 
   static EngineExecutionResults run(Class<?> fixture) {
     return EngineTestKit.engine("junit-jupiter")
+        .configurationParameter("queryslope.report.enabled", "false")
         .selectors(DiscoverySelectors.selectClass(fixture))
         .execute();
+  }
+
+  static EngineExecutionResults runWithReport(Path directory, Class<?>... fixtures) {
+    EngineTestKit.Builder kit =
+        EngineTestKit.engine("junit-jupiter")
+            .configurationParameter("queryslope.report.directory", directory.toString())
+            .configurationParameter("queryslope.module", "shop");
+    for (Class<?> fixture : fixtures) {
+      kit.selectors(DiscoverySelectors.selectClass(fixture));
+    }
+    return kit.execute();
   }
 
   static EngineExecutionResults runConcurrently(Class<?>... fixtures) {
     EngineTestKit.Builder kit =
         EngineTestKit.engine("junit-jupiter")
+            .configurationParameter("queryslope.report.enabled", "false")
             .configurationParameter("junit.jupiter.execution.parallel.enabled", "true")
             .configurationParameter("junit.jupiter.execution.parallel.mode.default", "concurrent")
             .configurationParameter("junit.jupiter.execution.parallel.config.strategy", "fixed")

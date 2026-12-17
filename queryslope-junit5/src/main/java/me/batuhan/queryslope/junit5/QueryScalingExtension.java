@@ -33,7 +33,7 @@ final class QueryScalingExtension implements TestTemplateInvocationContextProvid
       throw new ExtensionConfigurationException(
           "@QueryScalingTest requires at least one size, no negative sizes and no duplicates");
     }
-    ScalingRun run = new ScalingRun(describe(context), sizes, policy(annotation));
+    ScalingRun run = new ScalingRun(context, describe(context), sizes, policy(annotation));
     // JUnit closes the store after the last invocation, even if some of them failed or never ran.
     TestMeasurements.store(context).put(ScalingRun.class, run);
     return Arrays.stream(sizes).mapToObj(size -> new Invocation(size, run));

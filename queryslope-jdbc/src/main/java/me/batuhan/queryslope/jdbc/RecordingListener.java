@@ -23,7 +23,9 @@ final class RecordingListener implements QueryExecutionListener {
   /** Products whose lexical rules match {@link SqlSyntax#STANDARD}. */
   private static final Set<String> STANDARD_PRODUCTS = Set.of("H2", "PostgreSQL");
 
-  private volatile SqlSyntax syntax;
+  private record Database(String product, SqlSyntax syntax) {}
+
+  private volatile Database database;
 
   @Override
   public void beforeQuery(ExecutionInfo execution, List<QueryInfo> queries) {
@@ -38,7 +40,12 @@ final class RecordingListener implements QueryExecutionListener {
   }
 
   private ExecutedSql describe(ExecutionInfo execution, List<QueryInfo> queries) {
-    SqlSyntax rules = syntaxOf(execution.getStatement());
+    Database target = databaseOf(execution.getStatement());
+    return describe(execution, queries, target.syntax()).onDatabase(target.product());
+  }
+
+  private static ExecutedSql describe(
+      ExecutionInfo execution, List<QueryInfo> queries, SqlSyntax rules) {
     if (!execution.isBatch()) {
       return ExecutedSql.single(queries.get(0).getQuery(), rules, parametersOf(queries.get(0)));
     }
@@ -58,22 +65,24 @@ final class RecordingListener implements QueryExecutionListener {
     return parameters;
   }
 
-  private SqlSyntax syntaxOf(Statement statement) {
-    SqlSyntax known = syntax;
+  private Database databaseOf(Statement statement) {
+    Database known = database;
     if (known != null) {
       return known;
     }
     try {
       String product = statement.getConnection().getMetaData().getDatabaseProductName();
       known =
-          product != null && STANDARD_PRODUCTS.contains(product)
-              ? SqlSyntax.STANDARD
-              : SqlSyntax.UNKNOWN;
-      syntax = known;
+          new Database(
+              product,
+              product != null && STANDARD_PRODUCTS.contains(product)
+                  ? SqlSyntax.STANDARD
+                  : SqlSyntax.UNKNOWN);
+      database = known;
       return known;
     } catch (SQLException | RuntimeException e) {
       // The failed execution may have broken the connection. Stay conservative and ask again later.
-      return SqlSyntax.UNKNOWN;
+      return new Database(null, SqlSyntax.UNKNOWN);
     }
   }
 }

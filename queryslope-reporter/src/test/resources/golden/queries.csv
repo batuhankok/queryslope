@@ -1,0 +1,11 @@
+module,test,kind,outcome,violations,growth,size,status,queries,statements,selects,inserts,updates,deletes,failed,complete,elapsed_ms
+billing,com.example.billing.InvoiceTest#shouldBeSkipped(),LIMITS,ABORTED,0,,,,,,,,,,,,
+billing,com.example.billing.InvoiceTest#shouldCallARemoteService(),LIMITS,PASSED,1,,,MEASURED,1,1,1,0,0,0,0,false,1.500
+billing,com.example.billing.InvoiceTest#shouldFail(),LIMITS,FAILED,0,,,,,,,,,,,,
+billing,com.example.billing.InvoiceTest#shouldStayWithinLimits(),LIMITS,PASSED,0,,,MEASURED,2,2,2,0,0,0,0,true,3.000
+,com.example.shop.OrderServiceTest#shouldLoadCustomers(int),SCALING,FAILED,1,INCONCLUSIVE,0,MEASURED,0,0,0,0,0,0,0,true,0.000
+,com.example.shop.OrderServiceTest#shouldLoadCustomers(int),SCALING,FAILED,1,INCONCLUSIVE,1,MEASURED,1,1,1,0,0,0,0,true,1.500
+,com.example.shop.OrderServiceTest#shouldLoadCustomers(int),SCALING,FAILED,1,INCONCLUSIVE,10,FAILED,,,,,,,,,
+,com.example.shop.OrderServiceTest#shouldLoadOrders(int),SCALING,PASSED,1,LINEAR,1,MEASURED,2,2,2,0,0,0,0,true,3.000
+,com.example.shop.OrderServiceTest#shouldLoadOrders(int),SCALING,PASSED,1,LINEAR,10,MEASURED,11,11,11,0,0,0,0,true,16.500
+,com.example.shop.OrderServiceTest#shouldLoadOrders(int),SCALING,PASSED,1,LINEAR,100,MEASURED,101,101,101,0,0,0,0,true,151.500

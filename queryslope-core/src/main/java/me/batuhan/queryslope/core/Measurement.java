@@ -1,10 +1,13 @@
 package me.batuhan.queryslope.core;
 
 import java.time.Duration;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.SortedSet;
+import java.util.TreeSet;
 
 /**
  * The immutable result of one capture.
@@ -39,6 +42,7 @@ public final class Measurement {
   private final long unattributedExecutions;
   private final long recordingFailures;
   private final boolean instrumentationPresent;
+  private final SortedSet<String> databaseProducts;
 
   Measurement(ActiveCapture capture, Duration elapsed) {
     this.elapsed = elapsed;
@@ -58,6 +62,8 @@ public final class Measurement {
     this.unattributedExecutions = capture.unattributedExecutions();
     this.recordingFailures = capture.recordingFailures();
     this.instrumentationPresent = ExecutionRecorder.isInstrumentationPresent();
+    this.databaseProducts =
+        Collections.unmodifiableSortedSet(new TreeSet<>(capture.databaseProducts()));
   }
 
   /**
@@ -165,6 +171,11 @@ public final class Measurement {
    */
   public boolean isInstrumentationPresent() {
     return instrumentationPresent;
+  }
+
+  /** {@return the product names of the databases that received statements, if they are known} */
+  public SortedSet<String> databaseProducts() {
+    return databaseProducts;
   }
 
   private Counts counts(StatementCategory category) {

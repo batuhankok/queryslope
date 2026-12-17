@@ -1,0 +1,215 @@
+{
+  "format": "queryslope-baseline",
+  "version": 1,
+  "environment": {
+    "hibernate": [
+      "6.6.53.Final"
+    ],
+    "java": [
+      "17.0.12"
+    ]
+  },
+  "tests": [
+    {
+      "module": "billing",
+      "id": "com.example.billing.InvoiceTest#shouldBeSkipped()",
+      "kind": "LIMITS",
+      "outcome": "ABORTED",
+      "databases": [
+        "H2"
+      ],
+      "limits": {"maxQueries": 2, "noWrites": 0},
+      "violations": [],
+      "samples": [],
+      "statements": []
+    },
+    {
+      "module": "billing",
+      "id": "com.example.billing.InvoiceTest#shouldCallARemoteService()",
+      "kind": "LIMITS",
+      "outcome": "PASSED",
+      "databases": [
+        "H2"
+      ],
+      "limits": {"maxQueries": 2, "noWrites": 0},
+      "violations": [
+        "The measurement is incomplete. Executions on other threads without a measurement: 1."
+      ],
+      "samples": [
+        {
+          "status": "MEASURED",
+          "executions": 1,
+          "statements": 1,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 1},
+          "complete": false,
+          "truncated": false
+        }
+      ],
+      "statements": []
+    },
+    {
+      "module": "billing",
+      "id": "com.example.billing.InvoiceTest#shouldFail()",
+      "kind": "LIMITS",
+      "outcome": "FAILED",
+      "failureType": "java.lang.IllegalStateException",
+      "databases": [
+        "H2"
+      ],
+      "limits": {"maxQueries": 2, "noWrites": 0},
+      "violations": [],
+      "samples": [],
+      "statements": []
+    },
+    {
+      "module": "billing",
+      "id": "com.example.billing.InvoiceTest#shouldStayWithinLimits()",
+      "kind": "LIMITS",
+      "outcome": "PASSED",
+      "databases": [
+        "H2"
+      ],
+      "limits": {"maxQueries": 2, "noWrites": 0},
+      "violations": [],
+      "samples": [
+        {
+          "status": "MEASURED",
+          "executions": 2,
+          "statements": 2,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 2},
+          "complete": true,
+          "truncated": false
+        }
+      ],
+      "statements": []
+    },
+    {
+      "id": "com.example.shop.OrderServiceTest#shouldLoadCustomers(int)",
+      "kind": "SCALING",
+      "outcome": "FAILED",
+      "databases": [
+        "PostgreSQL"
+      ],
+      "policy": {
+        "failOnNPlusOne": true,
+        "failOnInconclusive": true
+      },
+      "violations": [
+        "Size 10: the test failed."
+      ],
+      "growth": {
+        "type": "INCONCLUSIVE",
+        "queriesPerRecord": 0.0,
+        "explanation": "Explanation."
+      },
+      "samples": [
+        {
+          "size": 0,
+          "status": "MEASURED",
+          "executions": 0,
+          "statements": 0,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 0},
+          "complete": true,
+          "truncated": false
+        },
+        {
+          "size": 1,
+          "status": "MEASURED",
+          "executions": 1,
+          "statements": 1,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 1},
+          "complete": true,
+          "truncated": false
+        },
+        {
+          "size": 10,
+          "status": "FAILED"
+        }
+      ],
+      "statements": [
+        {
+          "category": "SELECT",
+          "fingerprint": "669b4fa0",
+          "text": "select name from customers where id = ?",
+          "executions": [0, 1, 0],
+          "growth": "CONSTANT",
+          "nPlusOne": false
+        }
+      ]
+    },
+    {
+      "id": "com.example.shop.OrderServiceTest#shouldLoadOrders(int)",
+      "kind": "SCALING",
+      "outcome": "PASSED",
+      "databases": [
+        "PostgreSQL"
+      ],
+      "policy": {
+        "failOnNPlusOne": true,
+        "failOnInconclusive": true
+      },
+      "violations": [
+        "1 query repeats for each record (N+1)."
+      ],
+      "growth": {
+        "type": "LINEAR",
+        "queriesPerRecord": 1.0,
+        "explanation": "Explanation."
+      },
+      "samples": [
+        {
+          "size": 1,
+          "status": "MEASURED",
+          "executions": 2,
+          "statements": 2,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 2},
+          "complete": true,
+          "truncated": false
+        },
+        {
+          "size": 10,
+          "status": "MEASURED",
+          "executions": 11,
+          "statements": 11,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 11},
+          "complete": true,
+          "truncated": false
+        },
+        {
+          "size": 100,
+          "status": "MEASURED",
+          "executions": 101,
+          "statements": 101,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 101},
+          "complete": true,
+          "truncated": false
+        }
+      ],
+      "statements": [
+        {
+          "category": "SELECT",
+          "fingerprint": "669b4fa0",
+          "text": "select name from customers where id = ?",
+          "executions": [1, 10, 100],
+          "growth": "LINEAR",
+          "nPlusOne": true
+        },
+        {
+          "category": "SELECT",
+          "fingerprint": "7ea8d3dc",
+          "text": "select reference, customer_id from orders",
+          "executions": [1, 1, 1],
+          "growth": "CONSTANT",
+          "nPlusOne": false
+        }
+      ]
+    }
+  ]
+}

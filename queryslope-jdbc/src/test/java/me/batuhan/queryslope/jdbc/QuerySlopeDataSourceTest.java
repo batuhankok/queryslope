@@ -113,6 +113,7 @@ class QuerySlopeDataSourceTest {
         });
 
     assertThat(measurement.isInstrumentationPresent()).isTrue();
+    assertThat(measurement.databaseProducts()).containsExactly("H2");
     assertThat(measurement.shapes())
         .singleElement()
         .extracting(ShapeStatistics::distinctInputs)

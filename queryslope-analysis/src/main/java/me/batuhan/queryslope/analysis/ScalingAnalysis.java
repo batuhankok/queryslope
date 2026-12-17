@@ -107,17 +107,18 @@ public final class ScalingAnalysis {
    * Checks the policy.
    *
    * @param name describes the measured work in the failure message
-   * @throws AssertionError if the policy is violated. The message contains {@link #describe()}
+   * @throws QueryLimitError if the policy is violated. The message contains {@link #describe()}
    */
   public void verify(String name) {
     if (!violations.isEmpty()) {
-      throw new AssertionError(
+      throw new QueryLimitError(
           "Query scaling check failed for "
               + name
               + "\n\n"
               + String.join("\n", violations)
               + "\n\n"
-              + describe());
+              + describe(),
+          violations);
     }
   }
 
