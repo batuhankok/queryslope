@@ -8,8 +8,8 @@ QuerySlope counts the SQL statements that your code executes during a test. It r
 growing datasets, reports how the number of queries changes and fails the test if a query repeats for each
 record.
 
-Version 1.0.0 is under development and has not been published to Maven Central. The dashboard server,
-the command line and the build plugins are not available yet.
+Version 1.0.0 is under development and has not been published to Maven Central. The command line and
+the build plugins are not available yet.
 
 ## Quick start with Spring Boot
 
@@ -121,6 +121,24 @@ REGRESSED: com.example.shop.OrderRepository#findAll()
 
 [Reports and baselines](docs/reports.md) describes the files, the comparison rules and the configuration.
 
+## Dashboard
+
+`queryslope-spring-boot-starter` shows the queries of each request while a Spring MVC application runs on your
+machine. It is inactive until a development profile enables it:
+
+```yaml
+queryslope:
+  enabled: true
+```
+
+Open <http://localhost:8000/queryslope> to see the statements of a request, when they ran and which application
+code caused them. [Dashboard](docs/dashboard.md) describes the configuration and what is recorded. Try it with
+the [example application](examples/spring-boot-dashboard):
+
+```bash
+./mvnw -q -pl examples/spring-boot-dashboard -am -Prun-example -DskipTests verify
+```
+
 ## What is measured
 
 - Annotations measure the body of the test method. `@BeforeEach`, `@AfterEach` and the surrounding
@@ -181,6 +199,8 @@ PostgreSQL 17 and H2.
   only detected if no data source was wrapped at all, or by a scaling test that records no query.
 - `@EnableQuerySlope` replaces `DataSource` beans with wrappers. Inject them as `DataSource`, not as
   `HikariDataSource`.
+- The dashboard supports Spring MVC, but not Spring WebFlux. Queries of asynchronous requests are recorded only
+  until the request leaves its first thread.
 - Execution time excludes fetching rows from the result set.
 - Statements that fail while being prepared are not executions and are not counted.
 - Statements reached by unwrapping a connection, or through `ResultSet.getStatement()`, are not observed.

@@ -33,7 +33,7 @@ class StandalonePageTest {
         MessageDigest.getInstance("SHA-256").digest(script.getBytes(StandardCharsets.UTF_8));
 
     assertThat(page)
-        .contains("default-src 'none'")
+        .contains("default-src 'none'; connect-src 'none';")
         .contains("script-src 'sha256-" + Base64.getEncoder().encodeToString(digest) + "'")
         .doesNotContain("unsafe-inline");
   }
@@ -42,6 +42,13 @@ class StandalonePageTest {
   void shouldNotReferenceOtherFiles() {
     assertThat(StandalonePage.render("{}"))
         .doesNotContainPattern("(src|href)=\"(?!#)")
-        .doesNotContain("@import", "url(", "fetch(", "innerHTML", "import ");
+        .doesNotContain("@import", "url(", "fetch(", "EventSource", "innerHTML", "import ");
+  }
+
+  @Test
+  void shouldConnectTheServedPageToItsServerOnly() {
+    assertThat(ServedPage.render())
+        .contains("default-src 'none'; connect-src 'self';")
+        .doesNotContain("unsafe-inline", "id=\"queryslope-data\"", "innerHTML", "{{");
   }
 }

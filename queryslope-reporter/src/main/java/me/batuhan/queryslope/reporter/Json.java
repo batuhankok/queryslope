@@ -6,11 +6,15 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Reads and writes JSON without adding a library to the test classpath of applications, where
- * Jackson versions often conflict. Values are maps, lists, strings, {@code Long}, {@code Double},
- * {@code Boolean} and null.
+ * Reads and writes JSON without adding a library to the classpath of applications, where Jackson
+ * versions often conflict. Values are maps, lists, strings, {@code Integer}, {@code Long}, {@code
+ * Double}, {@code Boolean} and null.
+ *
+ * <p>This class is shared by the modules of QuerySlope and is not intended for applications.
+ *
+ * @since 1.0.0
  */
-final class Json {
+public final class Json {
 
   /** Reports nest less than ten levels. The limit protects the stack. */
   private static final int MAX_DEPTH = 50;
@@ -34,7 +38,8 @@ final class Json {
     return value;
   }
 
-  static String write(Object value) {
+  /** Renders a value with indentation. The order of maps is kept. */
+  public static String write(Object value) {
     StringBuilder out = new StringBuilder();
     write(value, out, 0);
     return out.append('\n').toString();

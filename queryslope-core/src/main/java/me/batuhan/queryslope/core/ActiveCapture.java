@@ -87,7 +87,8 @@ final class ActiveCapture {
     return new Measurement(this, elapsed);
   }
 
-  void record(Supplier<ExecutedSql> sql, long durationNanos, Throwable failure) {
+  void record(
+      Supplier<ExecutedSql> sql, long executionStartNanos, long durationNanos, Throwable failure) {
     ExecutedSql executed = null;
     try {
       executed = sql.get();
@@ -95,11 +96,12 @@ final class ActiveCapture {
       // Leave the observed call alone. The measurement reports the gap instead.
     }
     for (ActiveCapture capture = this; capture != null; capture = capture.parent) {
-      capture.add(executed, durationNanos, failure);
+      capture.add(executed, executionStartNanos, durationNanos, failure);
     }
   }
 
-  private void add(ExecutedSql executed, long durationNanos, Throwable failure) {
+  private void add(
+      ExecutedSql executed, long executionStartNanos, long durationNanos, Throwable failure) {
     Map<SqlShape, Integer> entriesByShape = new LinkedHashMap<>();
     boolean batch = executed != null && executed.batch;
     if (executed == null) {
@@ -136,7 +138,8 @@ final class ActiveCapture {
       batchExecutions++;
       batchEntries += entries;
     }
-    keepDetails(entriesByShape.keySet(), batch, entries, durationNanos, failure);
+    keepDetails(
+        entriesByShape.keySet(), batch, entries, executionStartNanos, durationNanos, failure);
   }
 
   private static Optional<InputDigest> digest(ExecutedSql executed) {
@@ -197,7 +200,12 @@ final class ActiveCapture {
   }
 
   private void keepDetails(
-      Set<SqlShape> shapes, boolean batch, int entries, long durationNanos, Throwable failure) {
+      Set<SqlShape> shapes,
+      boolean batch,
+      int entries,
+      long executionStartNanos,
+      long durationNanos,
+      Throwable failure) {
     int cost = Math.max(1, shapes.size());
     // Once one execution is dropped, drop the rest so that the details remain a gapless prefix.
     if (droppedDetails > 0 || cost > remainingDetails) {
@@ -211,6 +219,7 @@ final class ActiveCapture {
             List.copyOf(shapes),
             batch,
             entries,
+            Duration.ofNanos(executionStartNanos - startNanos),
             Duration.ofNanos(durationNanos),
             Optional.ofNullable(failure).map(ExecutionFailure::of)));
   }

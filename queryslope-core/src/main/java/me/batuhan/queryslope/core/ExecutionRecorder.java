@@ -89,7 +89,7 @@ public final class ExecutionRecorder {
       }
       long durationNanos = System.nanoTime() - startNanos;
       Objects.requireNonNull(sql, "sql");
-      capture.record(sql, durationNanos, failure);
+      capture.record(sql, startNanos, durationNanos, failure);
     }
   }
 }

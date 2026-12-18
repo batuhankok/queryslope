@@ -1,0 +1,7 @@
+queryslope:
+  enabled: true
+  slow-query-threshold: 50ms
+  history-size: 100
+  server:
+    port: 8000
+    path: /queryslope

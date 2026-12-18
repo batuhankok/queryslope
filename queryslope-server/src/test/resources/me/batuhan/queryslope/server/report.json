@@ -1,0 +1,18 @@
+{
+  "format": "queryslope-report",
+  "version": 1,
+  "generatedAt": "2026-05-04T10:15:30Z",
+  "environment": {},
+  "tests": [
+    {
+      "id": "com.example.shop.OrderQueriesTest#shouldLoadOrders()",
+      "kind": "LIMITS",
+      "outcome": "PASSED",
+      "databases": ["H2"],
+      "limits": {},
+      "violations": [],
+      "samples": [],
+      "statements": []
+    }
+  ]
+}

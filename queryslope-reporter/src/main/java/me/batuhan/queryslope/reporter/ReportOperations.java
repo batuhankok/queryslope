@@ -151,7 +151,7 @@ public final class ReportOperations {
         + " Review and commit the file.";
   }
 
-  private static QueryReport read(Path file) throws IOException {
+  static QueryReport read(Path file) throws IOException {
     try {
       return ReportJson.read(file);
     } catch (NoSuchFileException e) {
@@ -188,8 +188,12 @@ public final class ReportOperations {
     try {
       return operation.run();
     } catch (IOException e) {
-      return error(e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+      return error(describe(e));
     }
+  }
+
+  static String describe(IOException e) {
+    return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
   }
 
   private static OperationResult error(String message) {

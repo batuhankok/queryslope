@@ -1,0 +1,8 @@
+spring:
+  application:
+    name: bookshop
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create
+    defer-datasource-initialization: true

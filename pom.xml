@@ -42,9 +42,12 @@
     <module>queryslope-analysis</module>
     <module>queryslope-ui</module>
     <module>queryslope-reporter</module>
+    <module>queryslope-server</module>
     <module>queryslope-junit5</module>
     <module>queryslope-spring-boot-test</module>
+    <module>queryslope-spring-boot-starter</module>
     <module>examples/jdbc-quickstart</module>
+    <module>examples/spring-boot-dashboard</module>
   </modules>
 
   <properties>
@@ -100,6 +103,16 @@
       <dependency>
         <groupId>me.batuhan.queryslope</groupId>
         <artifactId>queryslope-reporter</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>me.batuhan.queryslope</groupId>
+        <artifactId>queryslope-server</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>me.batuhan.queryslope</groupId>
+        <artifactId>queryslope-spring-boot-starter</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

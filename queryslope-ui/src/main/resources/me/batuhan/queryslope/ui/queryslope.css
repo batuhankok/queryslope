@@ -11,6 +11,9 @@
   --warn-surface: #fdf1d8;
   --good: #1c6b3a;
   --good-surface: #e3f4e9;
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --grid: #e7e7e7;
   color-scheme: light;
   font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -29,6 +32,9 @@
     --warn-surface: #43330f;
     --good: #93d8a9;
     --good-surface: #1b3a26;
+    --chart-1: #338ced;
+    --chart-2: #e76624;
+    --grid: #33373d;
     color-scheme: dark;
   }
 }
@@ -46,6 +52,9 @@
   --warn-surface: #43330f;
   --good: #93d8a9;
   --good-surface: #1b3a26;
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --grid: #33373d;
   color-scheme: dark;
 }
 
@@ -102,17 +111,39 @@ pre {
 
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 0.5rem 1.25rem;
   padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
 
-.topbar time {
-  margin-left: auto;
-  color: var(--muted);
+.topbar nav {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.topbar nav a {
+  padding: 0.25rem 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.topbar nav a[aria-current] {
+  border-bottom-color: var(--accent);
+}
+
+.connection {
+  color: var(--bad);
   font-size: 0.875rem;
+}
+
+.connection.connected {
+  color: var(--good);
 }
 
 .brand {
@@ -122,22 +153,57 @@ pre {
 }
 
 button {
-  display: inline-flex;
-  padding: 0.5rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: none;
+  background: var(--surface);
   color: var(--text);
+  font: inherit;
   cursor: pointer;
 }
 
-button svg {
+.icon-button {
+  display: inline-flex;
+  padding: 0.5rem;
+}
+
+.icon {
   width: 1.25rem;
   height: 1.25rem;
   fill: currentColor;
   stroke: currentColor;
   stroke-width: 1.5;
   fill-opacity: 0.5;
+}
+
+.sort {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
+}
+
+[aria-sort="ascending"] .sort,
+[aria-sort="descending"] .sort {
+  color: var(--text);
+  text-decoration-style: solid;
+}
+
+[aria-sort="ascending"] .sort::after {
+  content: " (ascending)";
+  font-weight: 400;
+}
+
+[aria-sort="descending"] .sort::after {
+  content: " (descending)";
+  font-weight: 400;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .stats {
@@ -201,7 +267,7 @@ select {
   font: inherit;
 }
 
-input {
+input[type="search"] {
   flex: 1 1 12rem;
   min-width: 0;
 }
@@ -343,13 +409,174 @@ tbody .number {
   overflow-wrap: anywhere;
 }
 
+.note,
 .violation {
   padding: 0.75rem 1rem;
   border-left: 3px solid var(--bad);
   background: var(--surface);
 }
 
+.note {
+  border-left-color: var(--warn);
+}
+
+.chart {
+  position: relative;
+  margin: 0;
+}
+
+.chart svg {
+  display: block;
+}
+
+.tooltip {
+  position: absolute;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
+
+.grid {
+  stroke: var(--grid);
+}
+
+.axis {
+  stroke: var(--muted);
+}
+
+.tick,
+.row-label {
+  fill: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.row-label {
+  paint-order: stroke;
+  stroke: var(--background);
+  stroke-width: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.tick-x {
+  text-anchor: middle;
+}
+
+.tick-y {
+  text-anchor: end;
+}
+
+.axis-title {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.axis-title-x {
+  text-align: center;
+}
+
+.line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.line-current {
+  stroke: var(--chart-1);
+}
+
+.line-baseline {
+  stroke: var(--chart-2);
+}
+
+.point {
+  stroke: var(--background);
+  stroke-width: 2;
+}
+
+.point-current {
+  fill: var(--chart-1);
+}
+
+.point-baseline {
+  fill: var(--chart-2);
+}
+
+.point-incomplete {
+  fill: var(--background);
+  stroke: var(--chart-1);
+}
+
+.bar-normal {
+  fill: var(--chart-1);
+}
+
+.bar-slow {
+  fill: var(--warn);
+}
+
+.bar-failed {
+  fill: var(--bad);
+}
+
+.point.selected,
+.bar.selected {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.key {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.375rem;
+  border-radius: 2px;
+}
+
+.key-current,
+.key-normal {
+  background: var(--chart-1);
+}
+
+.key-baseline {
+  background: var(--chart-2);
+}
+
+.key-slow {
+  background: var(--warn);
+}
+
+.key-failed {
+  background: var(--bad);
+}
+
 @media (max-width: 44rem) {
+  .topbar nav {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  #connection {
+    margin-left: auto;
+  }
+
   .stacked thead {
     display: none;
   }
@@ -364,6 +591,16 @@ tbody .number {
   .stacked th,
   .stacked td {
     padding: 0.25rem 0.75rem;
+  }
+
+  .stacked .number {
+    text-align: left;
+  }
+
+  .stacked td::before {
+    content: attr(data-label) ": ";
+    color: var(--muted);
+    font-size: 0.875rem;
   }
 
   .stacked td:empty {

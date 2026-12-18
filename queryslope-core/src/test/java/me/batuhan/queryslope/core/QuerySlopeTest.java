@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
@@ -99,6 +100,23 @@ class QuerySlopeTest {
     assertThat(measurement.executionCount(StatementCategory.UPDATE)).isEqualTo(1);
     assertThat(measurement.statementCount(StatementCategory.UPDATE)).isEqualTo(2);
     assertThat(measurement.executions().get(1).shapes()).hasSize(2);
+  }
+
+  @Test
+  void shouldRecordWhenEachExecutionStarted() {
+    Measurement measurement =
+        QuerySlope.measure(() -> {
+          execute("select 1");
+          execute("select 2");
+        });
+
+    QueryExecution first = measurement.executions().get(0);
+    QueryExecution second = measurement.executions().get(1);
+    assertThat(first.startOffset()).isGreaterThanOrEqualTo(Duration.ZERO);
+    assertThat(second.startOffset())
+        .isGreaterThanOrEqualTo(first.startOffset().plus(first.duration()));
+    assertThat(second.startOffset().plus(second.duration()))
+        .isLessThanOrEqualTo(measurement.elapsed());
   }
 
   @Test

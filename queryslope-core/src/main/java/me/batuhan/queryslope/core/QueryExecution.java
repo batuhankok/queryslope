@@ -13,6 +13,7 @@ import java.util.Optional;
  * @param batch whether the call executed a batch
  * @param statements the number of statements submitted: 1 outside a batch, otherwise the batch
  *     entries
+ * @param startOffset the time between the start of the capture and the start of the call
  * @param duration the time spent in the call, excluding later result set iteration
  * @param failure the failure, or empty if the call succeeded
  * @since 1.0.0
@@ -22,6 +23,7 @@ public record QueryExecution(
     List<SqlShape> shapes,
     boolean batch,
     int statements,
+    Duration startOffset,
     Duration duration,
     Optional<ExecutionFailure> failure) {
 
