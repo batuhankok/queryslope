@@ -12,7 +12,8 @@ The report is written to `target/queryslope` in Maven projects and to `build/que
 | `report.html` | A page that opens without a server or network access |
 | `report.json` | All results in a versioned format |
 | `summary.md` | A short summary for pull requests and job pages |
-| `junit.xml` | Violated limits in the XML format that CI servers read for JUnit results |
+| `junit.xml` | Violated limits and regressions in the XML format that CI servers read for JUnit results |
+| `comparison.json` | The comparison with the baseline, if there was one |
 | `queries.csv` | One row per measurement |
 | `results/` | One file per test, from which the report is assembled |
 
@@ -48,8 +49,8 @@ Keep the baseline in `.queryslope/baseline.json` and commit it. It contains quer
 statements, but no timings, timestamps or source locations. Recording the same results again does not change
 the file.
 
-The command line and the build plugins are not available yet. `ReportOperations` in `queryslope-reporter`
-provides the operations in Java:
+The [command line](command-line.md) and the [plugins for Maven and Gradle](build-tools.md) offer these
+operations. `ReportOperations` in `queryslope-reporter` provides them in Java:
 
 ```java
 ReportOperations operations = new ReportOperations();
@@ -57,18 +58,21 @@ Path report = Path.of("target/queryslope/report.json");
 
 operations.record(report, ReportOperations.DEFAULT_BASELINE, false);
 
-OperationResult result = operations.check(report, Optional.of(ReportOperations.DEFAULT_BASELINE));
+OperationResult result =
+    operations.check(report, Optional.of(ReportOperations.DEFAULT_BASELINE), Optional.empty());
 System.out.println(result.message());
 System.exit(result.verdict().exitCode());
 ```
 
-- `record` is the only operation that writes a baseline. It replaces an existing one only if the last argument
-  is `true`. Tests with violated limits are accepted and counted in the message. Failed tests and incomplete
-  measurements are refused. The operation also refuses to run on a CI server, which is detected by the
-  variables `CI`, `JENKINS_URL`, `TF_BUILD` and `TEAMCITY_VERSION`.
+- `record`, named `baseline` in the tools, is the only operation that writes a baseline. It replaces an
+  existing one only if the last argument is `true`. Tests with violated limits are accepted and counted in the
+  message. Failed tests and incomplete measurements are refused. The operation also refuses to run on a CI
+  server, which is detected by the variables `CI`, `JENKINS_URL`, `TF_BUILD` and `TEAMCITY_VERSION`.
 - `compare` compares two reports, or a report with a baseline. It can write a report that includes the
   comparison.
-- `check` also fails if the current report contains violated limits.
+- `check` also fails if the current report contains violated limits. Without a baseline, it checks only the
+  limits.
+- `report` writes a report in all formats and can combine several reports.
 
 | Verdict | Exit code | Meaning |
 | --- | --- | --- |

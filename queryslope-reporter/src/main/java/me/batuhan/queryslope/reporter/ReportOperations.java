@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,9 @@ public final class ReportOperations {
   private static final List<String> CI_VARIABLES =
       List.of("CI", "JENKINS_URL", "TF_BUILD", "TEAMCITY_VERSION");
 
+  private static final String WITHOUT_BASELINE =
+      "\n\nThere is no baseline, so only the limits were checked.";
+
   private final Map<String, String> environment;
 
   /** Uses the environment variables of this process to detect CI servers. */
@@ -33,7 +37,8 @@ public final class ReportOperations {
     this(System.getenv());
   }
 
-  ReportOperations(Map<String, String> environment) {
+  /** Uses the given environment variables to detect CI servers. */
+  public ReportOperations(Map<String, String> environment) {
     this.environment = Map.copyOf(environment);
   }
 
@@ -47,6 +52,38 @@ public final class ReportOperations {
 
   private interface Operation {
     OperationResult run() throws IOException;
+  }
+
+  /**
+   * Writes a report in all formats, and combines the reports of several modules.
+   *
+   * <p>The verdict tells only whether the report was written. Use {@link #check} to evaluate it.
+   *
+   * @param reports the {@code report.json} files to combine, at least one
+   * @param output the directory for the report
+   */
+  public OperationResult report(List<Path> reports, Path output) {
+    return run(() -> {
+      if (reports.isEmpty()) {
+        return error("There is no report to write. Run the tests first.");
+      }
+      List<QueryReport> loaded = new ArrayList<>();
+      for (Path file : reports) {
+        loaded.add(read(file));
+      }
+      QueryReport report;
+      try {
+        report = loaded.size() == 1 ? loaded.get(0) : QueryReport.merge(loaded, Instant.now());
+      } catch (IllegalArgumentException e) {
+        return error("The reports cannot be combined. " + e.getMessage());
+      }
+      ReportWriter.write(report, Optional.empty(), output);
+      return new OperationResult(
+          Verdict.PASS,
+          ReportWriter.console(report, Optional.empty()).stripTrailing()
+              + "\n\nReport: "
+              + output.resolve("report.html").toAbsolutePath());
+    });
   }
 
   /**
@@ -119,8 +156,10 @@ public final class ReportOperations {
    *
    * @param report the current report
    * @param baseline the baseline, or empty to check the limits only. A missing file is an error
+   * @param output the directory that receives the report including the comparison, or empty to
+   *     write nothing
    */
-  public OperationResult check(Path report, Optional<Path> baseline) {
+  public OperationResult check(Path report, Optional<Path> baseline, Optional<Path> output) {
     return run(() -> {
       QueryReport current = read(report);
       Optional<ReportComparison> comparison =
@@ -135,7 +174,12 @@ public final class ReportOperations {
       } else if (inconclusive && verdict == Verdict.PASS) {
         verdict = Verdict.INCONCLUSIVE;
       }
-      return new OperationResult(verdict, ReportWriter.console(current, comparison));
+      if (output.isPresent()) {
+        ReportWriter.write(current, comparison, output.get());
+      }
+      String message = ReportWriter.console(current, comparison);
+      return new OperationResult(
+          verdict, baseline.isPresent() ? message : message.stripTrailing() + WITHOUT_BASELINE);
     });
   }
 
@@ -178,7 +222,8 @@ public final class ReportOperations {
     return problems;
   }
 
-  private boolean isCiServer() {
+  /** {@return whether the environment variables are those of a CI server} */
+  public boolean isCiServer() {
     return CI_VARIABLES.stream()
         .map(name -> environment.getOrDefault(name, ""))
         .anyMatch(value -> !value.isBlank() && !value.equalsIgnoreCase("false"));

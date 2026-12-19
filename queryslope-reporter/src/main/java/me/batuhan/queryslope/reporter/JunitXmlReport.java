@@ -2,6 +2,9 @@ package me.batuhan.queryslope.reporter;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import me.batuhan.queryslope.reporter.ReportComparison.Result;
+import me.batuhan.queryslope.reporter.ReportComparison.TestComparison;
 import me.batuhan.queryslope.reporter.TestReport.Outcome;
 
 /**
@@ -9,13 +12,14 @@ import me.batuhan.queryslope.reporter.TestReport.Outcome;
  *
  * <p>Violated limits are failures. Tests that failed for other reasons are errors, because their
  * queries could not be analyzed. The message of the original failure is in the report of the build
- * tool.
+ * tool. With a comparison, a second suite contains a failure for each regression and an error for
+ * each test that could not be compared.
  */
 final class JunitXmlReport {
 
   private JunitXmlReport() {}
 
-  static String render(QueryReport report) {
+  static String render(QueryReport report, Optional<ReportComparison> comparison) {
     List<TestReport> tests = report.tests();
     StringBuilder out = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     out.append("<testsuites>\n  <testsuite name=\"QuerySlope\" tests=\"").append(tests.size());
@@ -26,20 +30,57 @@ final class JunitXmlReport {
         .append(seconds(tests.stream().mapToLong(JunitXmlReport::micros).sum()));
     out.append("\">\n");
     tests.forEach(test -> append(out, test));
-    return out.append("  </testsuite>\n</testsuites>\n").toString();
+    out.append("  </testsuite>\n");
+    comparison.ifPresent(value -> append(out, value));
+    return out.append("</testsuites>\n").toString();
+  }
+
+  private static void append(StringBuilder out, ReportComparison comparison) {
+    out.append("  <testsuite name=\"QuerySlope baseline\" tests=\"")
+        .append(comparison.tests().size())
+        .append("\" failures=\"")
+        .append(comparison.count(Result.REGRESSED))
+        .append("\" errors=\"")
+        .append(comparison.count(Result.INCONCLUSIVE))
+        .append("\" skipped=\"0\" time=\"0.000\">\n");
+    for (TestComparison test : comparison.tests()) {
+      int module = test.key().lastIndexOf(':', test.key().indexOf('#'));
+      appendStart(
+          out,
+          module < 0 ? "" : test.key().substring(0, module),
+          test.key().substring(module + 1),
+          0);
+      appendContent(out, content(test));
+    }
+    out.append("  </testsuite>\n");
+  }
+
+  private static String content(TestComparison test) {
+    return switch (test.result()) {
+      case REGRESSED -> problem("failure", "QueryRegression", test.reasons());
+      case INCONCLUSIVE -> problem("error", "InconclusiveComparison", test.reasons());
+      case UNCHANGED, IMPROVED, ADDED -> "";
+    };
   }
 
   private static void append(StringBuilder out, TestReport test) {
-    int hash = test.id().indexOf('#');
-    String className = hash < 0 ? test.id() : test.id().substring(0, hash);
+    appendStart(out, test.module(), test.id(), micros(test));
+    appendContent(out, content(test));
+  }
+
+  private static void appendStart(StringBuilder out, String module, String id, long micros) {
+    int hash = id.indexOf('#');
+    String className = hash < 0 ? id : id.substring(0, hash);
     out.append("    <testcase classname=\"")
-        .append(escape(test.module().isEmpty() ? className : test.module() + "." + className))
+        .append(escape(module.isEmpty() ? className : module + "." + className))
         .append("\" name=\"")
-        .append(escape(test.id().substring(hash + 1)))
+        .append(escape(id.substring(hash + 1)))
         .append("\" time=\"")
-        .append(seconds(micros(test)))
+        .append(seconds(micros))
         .append('"');
-    String content = content(test);
+  }
+
+  private static void appendContent(StringBuilder out, String content) {
     if (content.isEmpty()) {
       out.append("/>\n");
     } else {
@@ -59,11 +100,13 @@ final class JunitXmlReport {
     if (test.violations().isEmpty()) {
       return "";
     }
-    return "<failure message=\""
-        + escape(test.violations().get(0))
-        + "\" type=\"QueryLimitViolation\">"
-        + escape(String.join("\n", test.violations()))
-        + "</failure>";
+    return problem("failure", "QueryLimitViolation", test.violations());
+  }
+
+  private static String problem(String element, String type, List<String> messages) {
+    String text = String.join("\n", messages);
+    return "<%s message=\"%s\" type=\"%s\">%s</%s>"
+        .formatted(element, escape(messages.get(0)), type, escape(text), element);
   }
 
   private static long count(List<TestReport> tests, Outcome outcome) {

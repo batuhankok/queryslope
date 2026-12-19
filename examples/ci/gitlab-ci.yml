@@ -1,0 +1,30 @@
+# Copy this file to .gitlab-ci.yml of a Maven project that runs queryslope:check in the verify phase.
+build:
+  image: eclipse-temurin:17-jdk
+  timeout: 30 minutes
+  variables:
+    MAVEN_OPTS: -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository
+  cache:
+    key:
+      files:
+        - pom.xml
+    paths:
+      - .m2/repository
+  script:
+    - ./mvnw --batch-mode --no-transfer-progress clean verify
+  after_script:
+    # Maven stops before the check if a test fails. The result of after_script does not change the
+    # status of the job.
+    - |
+      if [ "$CI_JOB_STATUS" = failed ] && [ -f target/queryslope/report.json ]; then
+        ./mvnw --batch-mode --no-transfer-progress queryslope:check
+      fi
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - target/queryslope/
+    reports:
+      junit:
+        - target/surefire-reports/TEST-*.xml
+        - target/queryslope/junit.xml

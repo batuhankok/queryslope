@@ -8,12 +8,11 @@ QuerySlope counts the SQL statements that your code executes during a test. It r
 growing datasets, reports how the number of queries changes and fails the test if a query repeats for each
 record.
 
-Version 1.0.0 is under development and has not been published to Maven Central. The command line and
-the build plugins are not available yet.
+Version 1.0.0 is under development and has not been published to Maven Central or the Gradle Plugin Portal.
 
 ## Quick start with Spring Boot
 
-Install the snapshot into your local Maven repository with `./mvnw install -DskipTests`, then add one
+Install the snapshot into your local Maven repository with `./mvnw install -DskipTests -DskipITs`, then add one
 dependency next to `spring-boot-starter-test`:
 
 ```xml
@@ -121,6 +120,21 @@ REGRESSED: com.example.shop.OrderRepository#findAll()
 
 [Reports and baselines](docs/reports.md) describes the files, the comparison rules and the configuration.
 
+The Maven plugin, the Gradle plugin and the command line record baselines, check reports and show them in the
+browser:
+
+```bash
+./mvnw clean verify queryslope:baseline
+```
+
+```bash
+./mvnw queryslope:serve
+```
+
+- [Maven and Gradle](docs/build-tools.md) describes the configuration of both plugins.
+- [Command line](docs/command-line.md) describes the executable JAR and its exit codes.
+- [Continuous integration](docs/ci.md) contains examples for GitHub Actions, Jenkins and GitLab CI.
+
 ## Dashboard
 
 `queryslope-spring-boot-starter` shows the queries of each request while a Spring MVC application runs on your
@@ -214,10 +228,7 @@ PostgreSQL 17 and H2.
 ./mvnw clean verify
 ```
 
-The integration tests start PostgreSQL in a container. Add `-DskipITs` to build without a container
-runtime. Select another Spring Boot version with `-Dspring-boot.version=4.2.1`.
-
-The formatting check runs on Java 21 and later. Use `./mvnw spotless:apply` to format the sources.
+[Contributing](CONTRIBUTING.md) describes the requirements and the build of the Gradle plugin.
 
 ## License
 

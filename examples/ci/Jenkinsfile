@@ -1,0 +1,34 @@
+// Copy this file to the root of a Maven project that runs queryslope:check in the verify phase.
+// The agent needs a JDK 17 or later. The junit step requires the JUnit plugin.
+pipeline {
+  agent any
+
+  options {
+    timeout(time: 30, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '20'))
+  }
+
+  stages {
+    stage('Test and check queries') {
+      steps {
+        sh './mvnw --batch-mode --no-transfer-progress clean verify'
+      }
+    }
+  }
+
+  post {
+    failure {
+      script {
+        // Maven stops before the check if a test fails. The status of the build does not change.
+        if (fileExists('target/queryslope/report.json')) {
+          sh(script: './mvnw --batch-mode --no-transfer-progress queryslope:check', returnStatus: true)
+        }
+      }
+    }
+    // Runs after the failure block, so that the files include the comparison.
+    cleanup {
+      junit(testResults: 'target/surefire-reports/*.xml, target/queryslope/junit.xml', allowEmptyResults: true)
+      archiveArtifacts(artifacts: 'target/queryslope/**', allowEmptyArchive: true)
+    }
+  }
+}

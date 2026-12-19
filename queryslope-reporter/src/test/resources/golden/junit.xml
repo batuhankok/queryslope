@@ -18,4 +18,14 @@
       <failure message="1 query repeats for each record (N+1)." type="QueryLimitViolation">1 query repeats for each record (N+1).</failure>
     </testcase>
   </testsuite>
+  <testsuite name="QuerySlope baseline" tests="6" failures="1" errors="0" skipped="0" time="0.000">
+    <testcase classname="billing.com.example.billing.InvoiceTest" name="shouldBeSkipped()" time="0.000"/>
+    <testcase classname="billing.com.example.billing.InvoiceTest" name="shouldCallARemoteService()" time="0.000"/>
+    <testcase classname="billing.com.example.billing.InvoiceTest" name="shouldFail()" time="0.000"/>
+    <testcase classname="billing.com.example.billing.InvoiceTest" name="shouldStayWithinLimits()" time="0.000"/>
+    <testcase classname="com.example.shop.OrderServiceTest" name="shouldLoadCustomers(int)" time="0.000"/>
+    <testcase classname="com.example.shop.OrderServiceTest" name="shouldLoadOrders(int)" time="0.000">
+      <failure message="Size 1: the number of queries increased from 1 to 2." type="QueryRegression">Size 1: the number of queries increased from 1 to 2.&#10;Size 10: the number of queries increased from 1 to 11.&#10;Size 100: the number of queries increased from 1 to 101.&#10;The number of N+1 queries increased from 0 to 1.</failure>
+    </testcase>
+  </testsuite>
 </testsuites>

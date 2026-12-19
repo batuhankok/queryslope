@@ -1,0 +1,19 @@
+import java.nio.file.Files;
+
+String log = new String(Files.readAllBytes(new File(basedir, "build.log").toPath()), "UTF-8");
+String[] expected = {
+  "There is no baseline, so only the limits were checked.",
+  "with 1 test. Review and commit the file.",
+  "already exists",
+  "REGRESSED: com.example.shop.OrderRepositoryTest#shouldLoadOrders()",
+  "the number of queries increased from 1 to 2.",
+  "A limit is violated or a query count increased.",
+  "Baseline comparison: no regressions.",
+  "report.json does not exist. Run the tests first.",
+  "Skipped, because queryslope.skip is set."
+};
+for (int i = 0; i < expected.length; i++) {
+  if (!log.contains(expected[i])) {
+    throw new IllegalStateException("The log does not contain: " + expected[i]);
+  }
+}

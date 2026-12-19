@@ -1,0 +1,83 @@
+{
+  "format": "queryslope-report",
+  "version": 1,
+  "generatedAt": "2026-12-19T01:15:11.336587Z",
+  "environment": {},
+  "tests": [
+    {
+      "id": "com.example.shop.OrderRepository#findAll()",
+      "kind": "SCALING",
+      "outcome": "PASSED",
+      "databases": [
+        "H2"
+      ],
+      "policy": {
+        "failOnNPlusOne": true,
+        "failOnInconclusive": true
+      },
+      "violations": [],
+      "growth": {
+        "type": "CONSTANT",
+        "queriesPerRecord": 0.0,
+        "explanation": "The count stayed at 1 from size 1 to 1000."
+      },
+      "samples": [
+        {
+          "size": 1,
+          "status": "MEASURED",
+          "executions": 1,
+          "statements": 1,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 1},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 22273
+        },
+        {
+          "size": 10,
+          "status": "MEASURED",
+          "executions": 1,
+          "statements": 1,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 1},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 599
+        },
+        {
+          "size": 100,
+          "status": "MEASURED",
+          "executions": 1,
+          "statements": 1,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 1},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 1322
+        },
+        {
+          "size": 1000,
+          "status": "MEASURED",
+          "executions": 1,
+          "statements": 1,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 1},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 6800
+        }
+      ],
+      "statements": [
+        {
+          "category": "SELECT",
+          "fingerprint": "3d5e44c902c11604",
+          "text": "select o.id, c.name from orders o join customers c on c.id = o.customer_id order by o.id",
+          "executions": [1, 1, 1, 1],
+          "growth": "CONSTANT",
+          "nPlusOne": false,
+          "longestMicros": 4765
+        }
+      ]
+    }
+  ]
+}

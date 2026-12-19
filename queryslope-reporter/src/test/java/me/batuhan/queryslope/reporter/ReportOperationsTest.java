@@ -77,7 +77,7 @@ class ReportOperationsTest {
     assertThat(Files.readString(baseline)).isEqualTo(original);
 
     operations.compare(baseline, after, Optional.empty());
-    operations.check(after, Optional.of(baseline));
+    operations.check(after, Optional.of(baseline), Optional.empty());
     assertThat(Files.readString(baseline)).isEqualTo(original);
 
     assertThat(operations.record(after, baseline, true).message())
@@ -118,26 +118,78 @@ class ReportOperationsTest {
 
   @Test
   void shouldDistinguishTheResultsOfACheck() throws IOException {
-    assertThat(operations.check(before, Optional.empty()).verdict()).isEqualTo(Verdict.PASS);
-    assertThat(operations.check(after, Optional.empty()).verdict()).isEqualTo(Verdict.REGRESSION);
-    assertThat(operations.check(before, Optional.of(after)).verdict()).isEqualTo(Verdict.PASS);
+    assertThat(operations.check(before, Optional.empty(), Optional.empty()).verdict())
+        .isEqualTo(Verdict.PASS);
+    assertThat(operations.check(after, Optional.empty(), Optional.empty()).verdict())
+        .isEqualTo(Verdict.REGRESSION);
+    assertThat(operations.check(before, Optional.of(after), Optional.empty()).verdict())
+        .isEqualTo(Verdict.PASS);
 
     write(after, Reports.of(Reports.limited("ATest#fails()", Outcome.FAILED, 0, true)));
-    assertThat(operations.check(after, Optional.empty()).verdict()).isEqualTo(Verdict.INCONCLUSIVE);
+    assertThat(operations.check(after, Optional.empty(), Optional.empty()).verdict())
+        .isEqualTo(Verdict.INCONCLUSIVE);
     write(after, Reports.of());
-    assertThat(operations.check(after, Optional.empty()).verdict()).isEqualTo(Verdict.INCONCLUSIVE);
+    assertThat(operations.check(after, Optional.empty(), Optional.empty()).verdict())
+        .isEqualTo(Verdict.INCONCLUSIVE);
   }
 
   @Test
   void shouldReportMissingAndInvalidFilesAsErrors() throws IOException {
     Files.writeString(after, "{\"password\": \"hunter2\"}");
 
-    OperationResult missing = operations.check(before, Optional.of(baseline));
+    OperationResult missing = operations.check(before, Optional.of(baseline), Optional.empty());
     OperationResult invalid = operations.compare(after, before, Optional.empty());
 
     assertThat(missing.verdict().exitCode()).isEqualTo(2);
     assertThat(missing.message()).contains("baseline.json does not exist.");
     assertThat(invalid.verdict()).isEqualTo(Verdict.ERROR);
     assertThat(invalid.message()).contains("Failed to load").doesNotContain("hunter2");
+  }
+
+  @Test
+  void shouldTellThatACheckHadNoBaseline() {
+    assertThat(operations.check(before, Optional.empty(), Optional.empty()).message())
+        .endsWith("There is no baseline, so only the limits were checked.");
+    assertThat(operations.check(before, Optional.of(after), Optional.empty()).message())
+        .doesNotContain("no baseline");
+  }
+
+  @Test
+  void shouldAddTheComparisonToTheReportOfACheck() throws IOException {
+    operations.record(before, baseline, false);
+    Path output = directory.resolve("output");
+
+    operations.check(after, Optional.of(baseline), Optional.of(output));
+
+    assertThat(output.resolve("comparison.json")).content().contains("REGRESSED");
+    assertThat(output.resolve("summary.md")).content().contains("## Changes");
+    assertThat(output.resolve("junit.xml")).content().contains("type=\"QueryRegression\"");
+  }
+
+  @Test
+  void shouldCombineReports() throws IOException {
+    Path billing = directory.resolve("billing.json");
+    write(
+        billing,
+        Reports.of(
+            Reports.limited("InvoiceTest#shouldStayWithinLimits()", Outcome.PASSED, 2, true)));
+    Path output = directory.resolve("combined");
+
+    OperationResult result = operations.report(List.of(before, billing), output);
+
+    assertThat(result.verdict()).isEqualTo(Verdict.PASS);
+    assertThat(ReportJson.read(output.resolve("report.json")).tests()).hasSize(2);
+    assertThat(output.resolve("report.html")).exists();
+  }
+
+  @Test
+  void shouldRejectReportsThatCannotBeCombined() {
+    Path output = directory.resolve("combined");
+
+    assertThat(operations.report(List.of(), output).verdict()).isEqualTo(Verdict.ERROR);
+    OperationResult duplicates = operations.report(List.of(before, after), output);
+    assertThat(duplicates.verdict()).isEqualTo(Verdict.ERROR);
+    assertThat(duplicates.message()).contains("Set queryslope.module to tell modules apart.");
+    assertThat(output).doesNotExist();
   }
 }

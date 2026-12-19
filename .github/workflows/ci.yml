@@ -52,3 +52,33 @@ jobs:
             **/target/failsafe-reports/
             **/target/queryslope/
           retention-days: 7
+
+  build-tools:
+    name: Command line, Maven and Gradle
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Publish the artifacts to a directory
+        run: >
+          ./mvnw --batch-mode --no-transfer-progress deploy -DskipTests -DskipITs -Dmaven.install.skip=true
+          -DaltDeploymentRepository=local::file:${{ github.workspace }}/target/repository
+      - name: Test the Gradle plugin
+        working-directory: queryslope-gradle-plugin
+        run: ./gradlew build
+      - name: Compare the tools in new projects
+        run: scripts/verify-consumers.sh target/repository queryslope-gradle-plugin/build/repository
+      - name: Keep test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-reports-gradle-plugin
+          path: queryslope-gradle-plugin/build/reports/
+          retention-days: 7

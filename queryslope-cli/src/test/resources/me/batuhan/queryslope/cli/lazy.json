@@ -1,0 +1,94 @@
+{
+  "format": "queryslope-report",
+  "version": 1,
+  "generatedAt": "2026-12-19T01:15:11.430579Z",
+  "environment": {},
+  "tests": [
+    {
+      "id": "com.example.shop.OrderRepository#findAll()",
+      "kind": "SCALING",
+      "outcome": "PASSED",
+      "databases": [
+        "H2"
+      ],
+      "policy": {
+        "failOnNPlusOne": true,
+        "failOnInconclusive": true
+      },
+      "violations": [
+        "1 query repeats for each record (N+1)."
+      ],
+      "growth": {
+        "type": "LINEAR",
+        "queriesPerRecord": 1.0,
+        "explanation": "Each additional record costs about 1.00 queries."
+      },
+      "samples": [
+        {
+          "size": 1,
+          "status": "MEASURED",
+          "executions": 2,
+          "statements": 2,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 2},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 1029
+        },
+        {
+          "size": 10,
+          "status": "MEASURED",
+          "executions": 11,
+          "statements": 11,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 11},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 1431
+        },
+        {
+          "size": 100,
+          "status": "MEASURED",
+          "executions": 101,
+          "statements": 101,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 101},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 9929
+        },
+        {
+          "size": 1000,
+          "status": "MEASURED",
+          "executions": 1001,
+          "statements": 1001,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 1001},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 39178
+        }
+      ],
+      "statements": [
+        {
+          "category": "SELECT",
+          "fingerprint": "7321bdcdf0ec11fc",
+          "text": "select name from customers where id = ?",
+          "executions": [1, 10, 100, 1000],
+          "growth": "LINEAR",
+          "nPlusOne": true,
+          "longestMicros": 158
+        },
+        {
+          "category": "SELECT",
+          "fingerprint": "e4322a6aa2db362e",
+          "text": "select id, customer_id from orders order by id",
+          "executions": [1, 1, 1, 1],
+          "growth": "CONSTANT",
+          "nPlusOne": false,
+          "longestMicros": 540
+        }
+      ]
+    }
+  ]
+}

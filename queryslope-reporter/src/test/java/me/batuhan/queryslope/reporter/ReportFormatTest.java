@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Optional;
 import javax.xml.parsers.DocumentBuilderFactory;
 import me.batuhan.queryslope.analysis.Growth;
+import me.batuhan.queryslope.reporter.ReportComparison.Result;
+import me.batuhan.queryslope.reporter.ReportComparison.TestComparison;
 import me.batuhan.queryslope.reporter.TestReport.Outcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -69,7 +71,7 @@ class ReportFormatTest {
     assertThat(ReportJson.write(report)).isEqualTo(golden("report.json"));
     assertThat(ReportJson.write(report.toBaseline())).isEqualTo(golden("baseline.json"));
     assertThat(MarkdownReport.render(report, comparison)).isEqualTo(golden("summary.md"));
-    assertThat(JunitXmlReport.render(report)).isEqualTo(golden("junit.xml"));
+    assertThat(JunitXmlReport.render(report, comparison)).isEqualTo(golden("junit.xml"));
     assertThat(CsvReport.render(report).replace("\r\n", "\n")).isEqualTo(golden("queries.csv"));
     assertThat(TextReport.render(report, comparison)).isEqualTo(golden("console.txt"));
   }
@@ -161,6 +163,13 @@ class ReportFormatTest {
 
   @Test
   void shouldKeepHostileTextInsideXmlValues() throws Exception {
+    ReportComparison comparison =
+        new ReportComparison(
+            Verdict.REGRESSION,
+            List.of(),
+            List.of(
+                new TestComparison(
+                    HOSTILE, Result.REGRESSED, List.of(HOSTILE), List.of(), List.of(), List.of())));
     DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
     factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
     Document document =
@@ -168,10 +177,11 @@ class ReportFormatTest {
             .newDocumentBuilder()
             .parse(
                 new ByteArrayInputStream(
-                    JunitXmlReport.render(hostile()).getBytes(StandardCharsets.UTF_8)));
+                    JunitXmlReport.render(hostile(), Optional.of(comparison))
+                        .getBytes(StandardCharsets.UTF_8)));
 
-    assertThat(document.getElementsByTagName("*").getLength()).isEqualTo(4);
-    assertThat(document.getElementsByTagName("failure").item(0).getTextContent())
+    assertThat(document.getElementsByTagName("*").getLength()).isEqualTo(7);
+    assertThat(document.getElementsByTagName("failure").item(1).getTextContent())
         .startsWith("</script><script>alert(1)</script> ]]> & \"quoted\"")
         .contains("\n# Heading");
   }

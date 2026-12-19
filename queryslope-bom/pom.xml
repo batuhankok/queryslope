@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>me.batuhan.queryslope</groupId>
+    <artifactId>queryslope-parent</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>queryslope-bom</artifactId>
+  <packaging>pom</packaging>
+
+  <name>QuerySlope BOM</name>
+  <description>Aligns the versions of all QuerySlope modules.</description>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>me.batuhan.queryslope</groupId>
+        <artifactId>queryslope-core</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>me.batuhan.queryslope</groupId>
+        <artifactId>queryslope-analysis</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>me.batuhan.queryslope</groupId>
+        <artifactId>queryslope-jdbc</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>me.batuhan.queryslope</groupId>
+        <artifactId>queryslope-ui</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>me.batuhan.queryslope</groupId>
+        <artifactId>queryslope-reporter</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>me.batuhan.queryslope</groupId>
+        <artifactId>queryslope-server</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>me.batuhan.queryslope</groupId>
+        <artifactId>queryslope-cli</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>me.batuhan.queryslope</groupId>
+        <artifactId>queryslope-junit5</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>me.batuhan.queryslope</groupId>
+        <artifactId>queryslope-spring-boot-test</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>me.batuhan.queryslope</groupId>
+        <artifactId>queryslope-spring-boot-starter</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <build>
+    <plugins>
+      <plugin>
+        <!-- Removes the parent from the installed file. Otherwise, projects that import the BOM
+             would also receive the versions of all third-party libraries used in this build. -->
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>flatten-maven-plugin</artifactId>
+        <configuration>
+          <flattenMode>ossrh</flattenMode>
+          <updatePomFile>true</updatePomFile>
+          <outputDirectory>${project.build.directory}</outputDirectory>
+          <pomElements>
+            <build>remove</build>
+            <dependencyManagement>interpolate</dependencyManagement>
+            <properties>remove</properties>
+            <repositories>remove</repositories>
+          </pomElements>
+        </configuration>
+        <executions>
+          <execution>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>flatten</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

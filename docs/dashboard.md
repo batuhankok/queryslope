@@ -107,7 +107,11 @@ sufficient.
 
 ## Reports without an application
 
-`DashboardServer` in `queryslope-server` shows report files without Spring:
+Show the report of a test run with `./mvnw queryslope:serve`, `./gradlew queryslopeServe` or
+`queryslope serve target/queryslope/report.json`. [Maven and Gradle](build-tools.md) and
+[Command line](command-line.md) describe the options.
+
+`DashboardServer` in `queryslope-server` provides the same server in Java:
 
 ```java
 DashboardServer server =

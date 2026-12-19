@@ -1,0 +1,20 @@
+import java.nio.file.Files;
+
+File combined = new File(basedir, "target/queryslope/report.json");
+String report = new String(Files.readAllBytes(combined.toPath()), "UTF-8");
+String[] expected = {
+  "com.example.shop.orders.OrderRepositoryTest#shouldLoadOrders()",
+  "com.example.shop.billing.InvoiceRepositoryTest#shouldLoadInvoices()"
+};
+for (int i = 0; i < expected.length; i++) {
+  if (!report.contains(expected[i])) {
+    throw new IllegalStateException("The combined report does not contain " + expected[i]);
+  }
+}
+if (!new File(basedir, "target/queryslope/report.html").exists()) {
+  throw new IllegalStateException("The combined page is missing");
+}
+String log = new String(Files.readAllBytes(new File(basedir, "build.log").toPath()), "UTF-8");
+if (!log.contains("There is no combined report.")) {
+  throw new IllegalStateException("The missing report was not explained");
+}

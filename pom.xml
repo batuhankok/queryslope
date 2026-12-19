@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd"
+         child.project.url.inherit.append.path="false">
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>me.batuhan.queryslope</groupId>
@@ -30,19 +31,24 @@
     </developer>
   </developers>
 
-  <scm>
+  <scm child.scm.connection.inherit.append.path="false"
+       child.scm.developerConnection.inherit.append.path="false"
+       child.scm.url.inherit.append.path="false">
     <connection>scm:git:https://github.com/batuhankok/queryslope.git</connection>
     <developerConnection>scm:git:https://github.com/batuhankok/queryslope.git</developerConnection>
     <url>https://github.com/batuhankok/queryslope</url>
   </scm>
 
   <modules>
+    <module>queryslope-bom</module>
     <module>queryslope-core</module>
     <module>queryslope-jdbc</module>
     <module>queryslope-analysis</module>
     <module>queryslope-ui</module>
     <module>queryslope-reporter</module>
     <module>queryslope-server</module>
+    <module>queryslope-cli</module>
+    <module>queryslope-maven-plugin</module>
     <module>queryslope-junit5</module>
     <module>queryslope-spring-boot-test</module>
     <module>queryslope-spring-boot-starter</module>
@@ -64,15 +70,20 @@
     <testcontainers.version>2.0.5</testcontainers.version>
 
     <exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
+    <flatten-maven-plugin.version>1.10.1</flatten-maven-plugin.version>
     <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
     <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
     <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
     <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
     <maven-failsafe-plugin.version>3.7.0</maven-failsafe-plugin.version>
     <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
+    <maven-invoker-plugin.version>3.10.1</maven-invoker-plugin.version>
     <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
     <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
+    <maven-plugin-api.version>3.9.16</maven-plugin-api.version>
+    <maven-plugin-tools.version>3.16.0</maven-plugin-tools.version>
     <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
+    <maven-shade-plugin.version>3.6.2</maven-shade-plugin.version>
     <maven-site-plugin.version>3.22.0</maven-site-plugin.version>
     <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
     <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
@@ -189,6 +200,11 @@
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-invoker-plugin</artifactId>
+          <version>${maven-invoker-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-jar-plugin</artifactId>
           <version>${maven-jar-plugin.version}</version>
           <configuration>
@@ -206,12 +222,24 @@
           <configuration>
             <doclint>all,-missing</doclint>
             <failOnWarnings>true</failOnWarnings>
+            <!-- The plugin derives links between modules from the project URL, where no Javadoc exists. -->
+            <detectOfflineLinks>false</detectOfflineLinks>
           </configuration>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-plugin-plugin</artifactId>
+          <version>${maven-plugin-tools.version}</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-resources-plugin</artifactId>
           <version>${maven-resources-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-shade-plugin</artifactId>
+          <version>${maven-shade-plugin.version}</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -222,6 +250,11 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-surefire-plugin</artifactId>
           <version>${maven-surefire-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.codehaus.mojo</groupId>
+          <artifactId>flatten-maven-plugin</artifactId>
+          <version>${flatten-maven-plugin.version}</version>
         </plugin>
       </plugins>
     </pluginManagement>
@@ -269,6 +302,11 @@
             <version>${spotless-maven-plugin.version}</version>
             <configuration>
               <java>
+                <includes>
+                  <include>src/*/java/**/*.java</include>
+                  <include>src/it/projects/**/*.java</include>
+                  <include>queryslope-gradle-plugin/src/**/*.java</include>
+                </includes>
                 <googleJavaFormat>
                   <version>${google-java-format.version}</version>
                 </googleJavaFormat>
