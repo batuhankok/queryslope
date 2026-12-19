@@ -38,6 +38,8 @@ The classification needs at least three sizes above 0, and the largest must be a
 smallest. Size 0 is reported but does not influence the result. Counts that decrease, stop growing or slow
 down are inconclusive, and so are runs with a missing size.
 
+![Growth chart of a failed scaling test](images/n-plus-one.png)
+
 ## N+1 queries
 
 A `SELECT` is reported as N+1 if its own executions grow linearly or faster. Growth below 0.5 queries per

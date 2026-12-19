@@ -35,6 +35,31 @@ This script runs the command line and both plugins in new projects and requires 
 scripts/verify-consumers.sh target/repository queryslope-gradle-plugin/build/repository
 ```
 
+## Screenshots
+
+The images in `docs/images` are captured by a script, which is not part of the build. Run it after a visible
+change of the dashboard. It needs Node.js 22 or later and downloads Playwright with Chromium:
+
+```bash
+./mvnw -pl queryslope-cli -am package -DskipTests
+```
+
+```bash
+cd scripts/screenshots && npm ci && npx playwright install chromium && npm run capture
+```
+
+The data comes from `scripts/screenshots/fixtures`, which contains results of the example projects. The
+terminal image shows the output of the command at that moment. Fonts differ between operating systems, so
+commit only images whose content changed.
+
+## Benchmarks
+
+`benchmarks` measures the [overhead](docs/overhead.md) of recording queries. It takes about five minutes:
+
+```bash
+./mvnw -pl benchmarks -am -DskipTests -DskipITs -Prun-benchmarks verify
+```
+
 ## Commits
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). Include tests

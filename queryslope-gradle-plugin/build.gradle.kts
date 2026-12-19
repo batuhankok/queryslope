@@ -1,6 +1,7 @@
+import org.gradle.plugin.compatibility.compatibility
+
 plugins {
-    `java-gradle-plugin`
-    `maven-publish`
+    id("com.gradle.plugin-publish") version "2.2.1"
 }
 
 group = "me.batuhan.queryslope"
@@ -44,15 +45,14 @@ configurations.configureEach {
     resolutionStrategy.cacheChangingModulesFor(0, "seconds")
 }
 
-java {
-    withSourcesJar()
-    withJavadocJar()
-}
-
 tasks.withType<JavaCompile>().configureEach {
     options.release = 17
     options.encoding = "UTF-8"
     options.compilerArgs.addAll(listOf("-Xlint:all,-processing,-serial,-classfile", "-Werror"))
+}
+
+tasks.jar {
+    from("../LICENSE") { into("META-INF") }
 }
 
 tasks.javadoc {
@@ -70,11 +70,40 @@ gradlePlugin {
             displayName = "QuerySlope"
             description = project.description
             tags = listOf("sql", "testing", "performance", "jdbc", "hibernate")
+            compatibility {
+                features {
+                    configurationCache = true
+                }
+            }
         }
     }
 }
 
 publishing {
+    publications.withType<MavenPublication>().configureEach {
+        pom {
+            name = "QuerySlope Gradle Plugin"
+            description = project.description
+            url = "https://github.com/batuhankok/queryslope"
+            licenses {
+                license {
+                    name = "Apache-2.0"
+                    url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+                }
+            }
+            developers {
+                developer {
+                    name = "Batuhan Kök"
+                    email = "hello@batuhan.me"
+                    url = "https://batuhan.me"
+                }
+            }
+            scm {
+                connection = "scm:git:https://github.com/batuhankok/queryslope.git"
+                url = "https://github.com/batuhankok/queryslope"
+            }
+        }
+    }
     repositories {
         maven {
             name = "test"

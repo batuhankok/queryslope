@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a wrong count, a wrong analysis or a failure
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Remove confidential table names, column names and data before you submit. Report security problems
+        as described in SECURITY.md instead.
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: How can the problem be reproduced?
+      description: A small test or a link to a project is most helpful.
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: QuerySlope, Java, Spring Boot, Hibernate, database, Maven or Gradle
+    validations:
+      required: true

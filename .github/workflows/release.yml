@@ -1,0 +1,151 @@
+name: Release
+
+# Nothing is published without a maintainer: each publishing job waits for the approval of its
+# environment, and the upload to Maven Central and the GitHub release are drafts. See .github/RELEASING.md.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare the tag with the version and the changelog
+        id: version
+        run: |
+          version=$(sed -n '/<artifactId>queryslope-parent</{n;s:.*<version>\(.*\)</version>.*:\1:p;}' pom.xml)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not match the version $version."
+            exit 1
+          fi
+          case $version in *-SNAPSHOT) echo "::error::$version is a snapshot."; exit 1 ;; esac
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::The tagged commit is not part of main."
+            exit 1
+          fi
+          if ! grep -q "^## $version - " CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no dated section for $version."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build and test
+        run: ./mvnw --batch-mode --no-transfer-progress clean verify javadoc:javadoc
+
+  maven-central:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: maven-central
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          server-id: central
+          server-username: CENTRAL_USERNAME
+          server-password: CENTRAL_PASSWORD
+      - name: Build and check the bundle
+        run: |
+          ./mvnw --batch-mode --no-transfer-progress clean deploy -Prelease \
+            -DskipTests -DskipITs -Dmaven.install.skip=true -DskipUpload=true
+          scripts/verify-bundle.sh target/central-publishing/central-bundle.zip "$VERSION"
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+      - name: Upload the bundle for validation
+        run: >
+          ./mvnw --batch-mode --no-transfer-progress clean deploy -Prelease
+          -DskipTests -DskipITs -Dmaven.install.skip=true
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+      - name: Describe the next step
+        run: |
+          echo "Publish the deployment at https://central.sonatype.com/publishing/deployments," \
+            "wait until it is available, then approve the next job." >> "$GITHUB_STEP_SUMMARY"
+
+  # Approve this job after Maven Central has published the deployment, because the plugin needs it.
+  gradle-plugin:
+    needs: [verify, maven-central]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: gradle-plugin-portal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require the artifacts on Maven Central
+        run: |
+          url=https://repo.maven.apache.org/maven2/me/batuhan/queryslope/queryslope-server
+          if ! curl --fail --silent --show-error --head --output /dev/null \
+            "$url/$VERSION/queryslope-server-$VERSION.pom"; then
+            echo "::error::Version $VERSION is not on Maven Central yet. Publish it, then run this job again."
+            exit 1
+          fi
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Publish the plugin
+        working-directory: queryslope-gradle-plugin
+        run: ./gradlew publishPlugins -Pqueryslope.repository=https://repo.maven.apache.org/maven2
+        env:
+          GRADLE_PUBLISH_KEY: ${{ secrets.GRADLE_PUBLISH_KEY }}
+          GRADLE_PUBLISH_SECRET: ${{ secrets.GRADLE_PUBLISH_SECRET }}
+
+  github-release:
+    needs: [verify, gradle-plugin]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the published command line
+        run: |
+          url=https://repo.maven.apache.org/maven2/me/batuhan/queryslope/queryslope-cli/$VERSION
+          jar=queryslope-cli-$VERSION.jar
+          mkdir release
+          cd release
+          curl --fail --silent --show-error --remote-name "$url/$jar" --remote-name "$url/$jar.asc"
+          echo "$(curl --fail --silent --show-error "$url/$jar.sha256")  $jar" > "$jar.sha256"
+          sha256sum --check "$jar.sha256"
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+      - name: Draft the release
+        run: |
+          awk -v heading="## $VERSION - " \
+            'index($0, "## ") == 1 { found = index($0, heading) == 1; next } found' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" release/* --draft --verify-tag \
+            --title "QuerySlope $VERSION" --notes-file notes.md
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          GH_TOKEN: ${{ github.token }}

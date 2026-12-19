@@ -153,18 +153,3 @@ comparison to the report. Test tasks are not stored in the build cache of projec
 a cached task would not write a report. Tasks that are up to date keep the existing report.
 
 `queryslopeReport` in the root project combines the reports of its subprojects. Apply the plugin there as well.
-
-## Snapshots
-
-Version 1.0.0 has not been published yet. Install the Maven artifacts first and the Gradle plugin second:
-
-```bash
-./mvnw install -DskipTests -DskipITs
-```
-
-```bash
-cd queryslope-gradle-plugin && ./gradlew publishToMavenLocal -Pqueryslope.repository="$HOME/.m2/repository"
-```
-
-Gradle consumers then need `mavenLocal()` in the repositories of their `pluginManagement` block and their
-dependencies.

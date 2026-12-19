@@ -1,0 +1,13 @@
+{
+  "live": true,
+  "settings": {
+    "queryslope.application-packages": "me.batuhan.queryslope.examples.dashboard",
+    "queryslope.baseline-file": "not set",
+    "queryslope.history-size": "100",
+    "queryslope.min-repetitions": "5",
+    "queryslope.report-file": "not set",
+    "queryslope.server.path": "/queryslope",
+    "queryslope.server.port": "8000",
+    "queryslope.slow-query-threshold": "50 ms"
+  }
+}

@@ -1,0 +1,251 @@
+{
+  "format": "queryslope-report",
+  "version": 1,
+  "generatedAt": "2026-12-19T04:28:39.509447Z",
+  "environment": {
+    "hibernate": [
+      "6.6.53.Final"
+    ],
+    "java": [
+      "17.0.21.1"
+    ],
+    "junit": [
+      "5.12.2"
+    ],
+    "queryslope": [
+      "1.0.0-SNAPSHOT"
+    ],
+    "spring-boot": [
+      "3.5.16"
+    ]
+  },
+  "tests": [
+    {
+      "id": "me.batuhan.queryslope.examples.jpa.OrderServiceIT#shouldListOrdersWithOneQuery(int,me.batuhan.queryslope.junit5.QuerySlopeScope)",
+      "kind": "SCALING",
+      "outcome": "PASSED",
+      "databases": [
+        "PostgreSQL"
+      ],
+      "limits": {"noWrites": 0},
+      "policy": {
+        "failOnNPlusOne": true,
+        "failOnInconclusive": true
+      },
+      "violations": [
+        "1 query repeats for each record (N+1)."
+      ],
+      "growth": {
+        "type": "LINEAR",
+        "queriesPerRecord": 1.0,
+        "explanation": "Each additional record costs about 1.00 queries."
+      },
+      "samples": [
+        {
+          "size": 1,
+          "status": "MEASURED",
+          "executions": 3,
+          "statements": 3,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 3},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 37634
+        },
+        {
+          "size": 10,
+          "status": "MEASURED",
+          "executions": 12,
+          "statements": 12,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 12},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 7877
+        },
+        {
+          "size": 100,
+          "status": "MEASURED",
+          "executions": 102,
+          "statements": 102,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 102},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 39244
+        },
+        {
+          "size": 1000,
+          "status": "MEASURED",
+          "executions": 1002,
+          "statements": 1002,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 1002},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 205861
+        }
+      ],
+      "statements": [
+        {
+          "category": "SELECT",
+          "fingerprint": "91c6b642a055892a",
+          "text": "select c1_0.id, c1_0.name from customers c1_0 where c1_0.id = ?",
+          "executions": [2, 11, 101, 1001],
+          "growth": "LINEAR",
+          "nPlusOne": true,
+          "longestMicros": 1121,
+          "callSites": [
+            "me.batuhan.queryslope.examples.jpa.OrderService.summarize(OrderService.java:41)"
+          ]
+        },
+        {
+          "category": "SELECT",
+          "fingerprint": "90b98b4fefb60457",
+          "text": "select o1_0.id, o1_0.customer_id, o1_0.reference, o1_0.shipped from orders o1_0 order by o1_0.reference",
+          "executions": [1, 1, 1, 1],
+          "growth": "CONSTANT",
+          "nPlusOne": false,
+          "longestMicros": 2258,
+          "callSites": [
+            "me.batuhan.queryslope.examples.jpa.OrderService.list(OrderService.java:22)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "me.batuhan.queryslope.examples.jpa.OrderServiceIT#shouldLoadTitlesInBatches(int,me.batuhan.queryslope.junit5.QuerySlopeScope)",
+      "kind": "SCALING",
+      "outcome": "PASSED",
+      "databases": [
+        "PostgreSQL"
+      ],
+      "policy": {
+        "failOnNPlusOne": true,
+        "failOnInconclusive": true,
+        "maxQueryGrowthRatio": 25.0
+      },
+      "violations": [],
+      "growth": {
+        "type": "BATCHED",
+        "queriesPerRecord": 0.04,
+        "explanation": "One additional query covers about 25 records."
+      },
+      "samples": [
+        {
+          "size": 25,
+          "status": "MEASURED",
+          "executions": 2,
+          "statements": 2,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 2},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 6641
+        },
+        {
+          "size": 100,
+          "status": "MEASURED",
+          "executions": 5,
+          "statements": 5,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 5},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 3780
+        },
+        {
+          "size": 400,
+          "status": "MEASURED",
+          "executions": 17,
+          "statements": 17,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 17},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 10579
+        },
+        {
+          "size": 1000,
+          "status": "MEASURED",
+          "executions": 41,
+          "statements": 41,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 41},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 29061
+        }
+      ],
+      "statements": [
+        {
+          "category": "SELECT",
+          "fingerprint": "b2cd2d0663f02ab9",
+          "text": "select t1_0.order_id, t1_0.title from order_titles t1_0 where t1_0.order_id = any (?)",
+          "executions": [1, 4, 16, 40],
+          "growth": "BATCHED",
+          "nPlusOne": false,
+          "longestMicros": 849,
+          "callSites": [
+            "me.batuhan.queryslope.examples.jpa.OrderService.lambda$countTitles$0(OrderService.java:32)"
+          ]
+        },
+        {
+          "category": "SELECT",
+          "fingerprint": "90b98b4fefb60457",
+          "text": "select o1_0.id, o1_0.customer_id, o1_0.reference, o1_0.shipped from orders o1_0 order by o1_0.reference",
+          "executions": [1, 1, 1, 1],
+          "growth": "CONSTANT",
+          "nPlusOne": false,
+          "longestMicros": 470,
+          "callSites": [
+            "me.batuhan.queryslope.examples.jpa.OrderService.countTitles(OrderService.java:32)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "me.batuhan.queryslope.examples.jpa.OrderServiceIT#shouldShipAnOrderWithOneUpdate()",
+      "kind": "LIMITS",
+      "outcome": "PASSED",
+      "databases": [
+        "PostgreSQL"
+      ],
+      "limits": {"maxQueries": 3, "maxUpdates": 1, "noDeletes": 0},
+      "violations": [],
+      "samples": [
+        {
+          "status": "MEASURED",
+          "executions": 2,
+          "statements": 2,
+          "failedExecutions": 0,
+          "executionsByCategory": {"SELECT": 1, "UPDATE": 1},
+          "complete": true,
+          "truncated": false,
+          "elapsedMicros": 7693
+        }
+      ],
+      "statements": [
+        {
+          "category": "SELECT",
+          "fingerprint": "c9a7a2a0b98a63ac",
+          "text": "select o1_0.id, o1_0.customer_id, o1_0.reference, o1_0.shipped from orders o1_0 where o1_0.id = ?",
+          "executions": [1],
+          "nPlusOne": false,
+          "longestMicros": 268,
+          "callSites": [
+            "me.batuhan.queryslope.examples.jpa.OrderService.ship(OrderService.java:37)"
+          ]
+        },
+        {
+          "category": "UPDATE",
+          "fingerprint": "4cc367f35cbf325f",
+          "text": "update orders set customer_id = ?, reference = ?, shipped = ? where id = ?",
+          "executions": [1],
+          "nPlusOne": false,
+          "longestMicros": 476
+        }
+      ]
+    }
+  ]
+}

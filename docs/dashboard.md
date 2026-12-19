@@ -3,6 +3,8 @@
 The dashboard shows the queries of each request while you use an application on your machine. It is meant for
 development. Do not enable it in production.
 
+![Overview of the dashboard](images/dashboard.png)
+
 ## Setup
 
 Add the starter to a Spring Boot application that uses Spring MVC:
@@ -40,6 +42,8 @@ Open <http://localhost:8080/orders> for a list that loads each customer separate
 <http://localhost:8080/orders/joined> for the same list with one query. Select both requests in the dashboard
 to compare them. Press Ctrl+C to stop the application.
 
+![Comparison of two requests](images/request-comparison.png)
+
 ## Configuration
 
 | Property | Default | Description |
@@ -59,9 +63,11 @@ requests are recorded.
 
 ## What is recorded
 
+![Queries of one request on a timeline](images/timeline.png)
+
 A request consists of its method, the template of its route, the status, the time it took and the measurement
-of its queries. Statements are stored without literals, as described in the
-[README](../README.md#what-is-measured).
+of its queries. Statements are stored without literals, as described in
+[Annotations and scopes](annotations.md#what-is-stored).
 
 - Paths, query parameters, headers, cookies and bodies are not recorded. `/orders/42` appears as
   `/orders/{id}`, and a request without a matching route as "(no matching route)". Spring MVC assigns the

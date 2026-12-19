@@ -2,26 +2,42 @@
 # Runs the command line, the Maven plugin and the Gradle plugin in new projects outside this build and
 # requires that they treat the same reports in the same way.
 #
-# Usage: scripts/verify-consumers.sh <maven repository> <plugin repository>
+# Usage: scripts/verify-consumers.sh <maven repository> <plugin repository> [version]
 #
-# The repositories are directories with the published artifacts. Nothing is installed into the local
-# Maven repository.
+# The repositories are directories or URLs with the published artifacts. The version defaults to that of
+# this build. Nothing is installed into the local Maven repository.
 set -eu
 
-if [ $# -ne 2 ]; then
-  echo "Usage: $0 <maven repository> <plugin repository>" >&2
+if [ $# -lt 2 ] || [ $# -gt 3 ]; then
+  echo "Usage: $0 <maven repository> <plugin repository> [version]" >&2
   exit 2
 fi
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-artifacts=$(cd "$1" && pwd)
-plugins=$(cd "$2" && pwd)
-version=$(sed -n '/<artifactId>queryslope-parent</{n;s:.*<version>\(.*\)</version>.*:\1:p;}' "$root/pom.xml")
-cli=$(find "$artifacts/me/batuhan/queryslope/queryslope-cli/$version" -name 'queryslope-cli-*.jar' \
-  ! -name '*-sources.jar' ! -name '*-javadoc.jar' | sort | tail -n 1)
-fixtures=$root/queryslope-cli/src/test/resources/me/batuhan/queryslope/cli
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+
+repository_url() {
+  case $1 in
+    https://*) echo "$1" ;;
+    *) echo "file://$(cd "$1" && pwd)" ;;
+  esac
+}
+
+artifacts=$(repository_url "$1")
+plugins=$(repository_url "$2")
+version=${3:-$(sed -n '/<artifactId>queryslope-parent</{n;s:.*<version>\(.*\)</version>.*:\1:p;}' "$root/pom.xml")}
+module=$artifacts/me/batuhan/queryslope/queryslope-cli/$version
+cli=$work/queryslope-cli.jar
+case $module in
+  https://*) curl --fail --silent --show-error --output "$cli" "$module/queryslope-cli-$version.jar" ;;
+  *)
+    # The file names of snapshots contain a timestamp.
+    cp "$(find "${module#file://}" -name 'queryslope-cli-*.jar' \
+      ! -name '*-sources.jar' ! -name '*-javadoc.jar' | sort | tail -n 1)" "$cli"
+    ;;
+esac
+fixtures=$root/queryslope-cli/src/test/resources/me/batuhan/queryslope/cli
 
 # The operations under test refuse to run on CI servers.
 unset CI JENKINS_URL TF_BUILD TEAMCITY_VERSION || true
@@ -39,7 +55,7 @@ cat > "$work/maven/pom.xml" <<POM
   <pluginRepositories>
     <pluginRepository>
       <id>artifacts</id>
-      <url>file://$artifacts</url>
+      <url>$artifacts</url>
     </pluginRepository>
   </pluginRepositories>
   <build>
@@ -57,8 +73,8 @@ POM
 cat > "$work/gradle/settings.gradle.kts" <<SETTINGS
 pluginManagement {
     repositories {
-        maven { url = uri("file://$plugins") }
-        maven { url = uri("file://$artifacts") }
+        maven { url = uri("$plugins") }
+        maven { url = uri("$artifacts") }
         mavenCentral()
     }
 }

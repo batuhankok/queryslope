@@ -5,13 +5,14 @@ reports of any build.
 
 ## Installation
 
-Version 1.0.0 has not been published yet. Build the JAR with
+Each [GitHub release](https://github.com/batuhankok/queryslope/releases) contains the JAR and its checksum.
+There is no release yet. Build the JAR from the sources until then:
 
 ```bash
 ./mvnw -pl queryslope-cli -am package -DskipTests
 ```
 
-and run `queryslope-cli/target/queryslope-cli-1.0.0-SNAPSHOT.jar`. To call it as `queryslope`, put a launcher
+The result is in `queryslope-cli/target`. To call it as `queryslope`, put a launcher
 into a directory of your `PATH`. On Linux and macOS, save this file as `queryslope` and make it executable
 with `chmod +x queryslope`:
 
@@ -74,4 +75,4 @@ Results are written to the standard output and errors to the standard error. Wit
 comparison is printed before the server starts. A server that is stopped with Ctrl+C ends with the exit code
 of the signal, usually 130.
 
-`serve` and `baseline` refuse to run on CI servers, see [Reports and baselines](reports.md#baselines).
+`serve` and `baseline` refuse to run on CI servers, see [Baselines](baselines.md#operations).
