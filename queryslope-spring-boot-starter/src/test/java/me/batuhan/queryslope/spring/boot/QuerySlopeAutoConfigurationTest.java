@@ -1,6 +1,7 @@
 package me.batuhan.queryslope.spring.boot;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import com.example.shop.TestApplication;
 import java.net.ServerSocket;
@@ -120,7 +121,9 @@ class QuerySlopeAutoConfigurationTest {
         ConfigurableApplicationContext second = TestApplication.run("--queryslope.enabled=true")) {
       get(TestApplication.url(first, "/status"));
 
-      assertThat(first.getBean(RequestHistory.class).size()).isEqualTo(1);
+      // The client can receive the response before the server has recorded the request.
+      RequestHistory history = first.getBean(RequestHistory.class);
+      await().until(() -> history.size() == 1);
       assertThat(second.getBean(RequestHistory.class).size()).isZero();
     }
   }

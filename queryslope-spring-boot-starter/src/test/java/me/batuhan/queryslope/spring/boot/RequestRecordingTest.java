@@ -1,6 +1,7 @@
 package me.batuhan.queryslope.spring.boot;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import com.example.shop.TestApplication;
 import java.net.URI;
@@ -116,6 +117,7 @@ class RequestRecordingTest {
       responses.add(client.sendAsync(request, BodyHandlers.ofString()));
     }
     responses.forEach(CompletableFuture::join);
+    awaitRequests(8);
 
     String requests = get(dashboard("/api/requests")).body();
     for (int limit = 1; limit <= 8; limit++) {
@@ -126,9 +128,13 @@ class RequestRecordingTest {
 
   @Test
   void shouldKeepTheLatestRequestsOnly() throws Exception {
-    for (int i = 0; i < 25; i++) {
+    get("/status");
+    awaitRequests(1);
+    long first = latestId();
+    for (int i = 1; i < 25; i++) {
       get("/status");
     }
+    await().until(() -> latestId() == first + 24);
 
     String requests = get(dashboard("/api/requests")).body();
     assertThat(requests.split("\"startedAt\"", -1)).hasSize(11);
@@ -142,10 +148,19 @@ class RequestRecordingTest {
     assertThat(get(dashboard("/api/requests")).body()).contains("\"requests\": []");
   }
 
+  /** The client can receive a response before the server has recorded the request. */
+  private static void awaitRequests(int count) {
+    await().until(() -> application.getBean(RequestHistory.class).size() == count);
+  }
+
   private String latestRequest() throws Exception {
+    awaitRequests(1);
+    return get(dashboard("/api/requests/" + latestId())).body();
+  }
+
+  private long latestId() throws Exception {
     String requests = get(dashboard("/api/requests")).body();
-    String id = requests.replaceAll("(?s).*?\"id\": (\\d+).*", "$1");
-    return get(dashboard("/api/requests/" + id)).body();
+    return Long.parseLong(requests.replaceAll("(?s).*?\"id\": (\\d+).*", "$1"));
   }
 
   private URI dashboard(String path) {
