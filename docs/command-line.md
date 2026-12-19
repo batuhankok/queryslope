@@ -6,25 +6,18 @@ reports of any build.
 ## Installation
 
 Each [GitHub release](https://github.com/batuhankok/queryslope/releases) contains the JAR and its checksum.
-There is no release yet. Build the JAR from the sources until then:
-
-```bash
-./mvnw -pl queryslope-cli -am package -DskipTests
-```
-
-The result is in `queryslope-cli/target`. To call it as `queryslope`, put a launcher
-into a directory of your `PATH`. On Linux and macOS, save this file as `queryslope` and make it executable
-with `chmod +x queryslope`:
+To call it as `queryslope`, put a launcher into a directory of your `PATH`. On Linux and macOS, save this file
+as `queryslope` and make it executable with `chmod +x queryslope`:
 
 ```sh
 #!/bin/sh
-exec java -jar "$HOME/tools/queryslope-cli-1.0.0-SNAPSHOT.jar" "$@"
+exec java -jar "$HOME/tools/queryslope-cli-1.0.0.jar" "$@"
 ```
 
 On Windows, save this file as `queryslope.cmd`:
 
 ```bat
-@java -jar "%USERPROFILE%\tools\queryslope-cli-1.0.0-SNAPSHOT.jar" %*
+@java -jar "%USERPROFILE%\tools\queryslope-cli-1.0.0.jar" %*
 ```
 
 ## Commands

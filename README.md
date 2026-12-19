@@ -1,9 +1,11 @@
+<img src="queryslope-ui/src/main/resources/me/batuhan/queryslope/ui/icon.svg" width="96" alt="">
+
 # QuerySlope
+
+Know how your queries scale.
 
 [![CI](https://github.com/batuhankok/queryslope/actions/workflows/ci.yml/badge.svg)](https://github.com/batuhankok/queryslope/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-
-Know how your queries scale.
 
 ## Your tests pass with 10 records. What happens with 10,000?
 
@@ -13,9 +15,6 @@ record.
 
 ![A failed scaling test with the number of queries for 1 to 1,000 records](docs/images/n-plus-one.png)
 
-Version 1.0.0 is under development and has not been published yet. Follow
-[these steps](docs/installation.md#snapshots) to use a snapshot.
-
 ## Quick start with Spring Boot
 
 Add one dependency next to `spring-boot-starter-test`:
@@ -24,12 +23,13 @@ Add one dependency next to `spring-boot-starter-test`:
 <dependency>
   <groupId>me.batuhan.queryslope</groupId>
   <artifactId>queryslope-spring-boot-test</artifactId>
-  <version>1.0.0-SNAPSHOT</version>
+  <version>1.0.0</version>
   <scope>test</scope>
 </dependency>
 ```
 
-Create the fixture for each size, and measure only the call you are interested in:
+Create the records for each size, and measure only the call you are interested in. `@RecordCallSites` adds the
+line of code that caused a query:
 
 ```java
 @SpringBootTest
@@ -52,8 +52,8 @@ class OrderServiceTest {
 }
 ```
 
-The test runs once per size. It fails if `list` loads the customer of each order lazily. This is the output of
-the [JPA example](examples/jpa-postgresql) on PostgreSQL 17:
+The test runs once per size and compares the results. It fails if `list` loads the customer of each order
+lazily, and the message names the query and its origin:
 
 ```text
 1 query repeats for each record (N+1).
@@ -64,20 +64,12 @@ the [JPA example](examples/jpa-postgresql) on PostgreSQL 17:
      100       101       101         101      40
     1000      1001      1001        1001     199
 
-Growth: LINEAR. Each additional record costs about 1.00 queries.
-
 N+1 query: select c1_0.id, c1_0.name from customers c1_0 where c1_0.id = ?
-  executions by size: 1=1, 10=10, 100=100, 1000=1000
-  Each additional record costs about 1.00 queries.
       at me.batuhan.queryslope.examples.jpa.OrderService.summarize(OrderService.java:41)
 ```
 
-With a `join fetch`, the same test passes:
-
-| Queries for | 1 order | 10 orders | 100 orders | 1,000 orders |
-| --- | --- | --- | --- | --- |
-| Lazy relation | 2 | 11 | 101 | 1,001 |
-| `join fetch` | 1 | 1 | 1 | 1 |
+This is an excerpt from the output of the [JPA example](examples/jpa-postgresql) on PostgreSQL 17.
+With a `join fetch`, `list` needs one query for every size and the test passes.
 
 [Installation](docs/installation.md) covers Gradle and projects without Spring.
 [Scaling tests](docs/scaling-tests.md) describes fixtures, growth rules and policies, and
@@ -100,16 +92,16 @@ There are also `@MaxSelects`, `@MaxInserts`, `@MaxUpdates`, `@NoDeletes` and `@N
 ## Detect regressions
 
 Each test run writes a [report](docs/reports.md) to `target/queryslope`, or to `build/queryslope` with Gradle.
-`report.html` opens without a server or network access. Record a [baseline](docs/baselines.md) to fail the
-build when the number of queries increases, even if no limit is violated:
+`report.html` opens without a server or network access. With the
+[Maven plugin](docs/build-tools.md#maven), record a [baseline](docs/baselines.md) to fail the build when the
+number of queries increases, even if no limit is violated:
 
 ```bash
 ./mvnw clean verify queryslope:baseline
 ```
 
-The [Maven and Gradle plugins](docs/build-tools.md) and the [command line](docs/command-line.md) check reports
-and show them in the browser. The [examples for CI servers](docs/ci.md) cover GitHub Actions, Jenkins and
-GitLab CI.
+There is also a [Gradle plugin](docs/build-tools.md#gradle) and a [command line](docs/command-line.md). The
+[examples for CI servers](docs/ci.md) cover GitHub Actions, Jenkins and GitLab CI.
 
 <details>
 <summary>Comparison with a baseline</summary>
@@ -146,28 +138,21 @@ queryslope:
 ```
 
 <details>
-<summary>Request history</summary>
+<summary>More screenshots</summary>
+
+Request history:
 
 ![List of requests with their queries, times and findings](docs/images/requests.png)
 
-</details>
-
-<details>
-<summary>Timeline of a request</summary>
+Timeline of a request:
 
 ![Queries of one request on a timeline, and a suspected N+1 query](docs/images/timeline.png)
 
-</details>
-
-<details>
-<summary>Comparison of two requests</summary>
+Comparison of two requests:
 
 ![The same list of orders with 26 queries and with one query](docs/images/request-comparison.png)
 
-</details>
-
-<details>
-<summary>Dark theme</summary>
+Dark theme:
 
 ![Overview of the recorded requests in the dark theme](docs/images/dashboard-dark.png)
 
@@ -178,12 +163,6 @@ queryslope:
 Statements are stored without literals, numbers and comments, and bind values are never stored. SQL that cannot
 be redacted reliably is counted without its text. Nothing is sent to a service. Table, column and class names
 are part of the reports.
-
-## Examples
-
-- [JPA and PostgreSQL](examples/jpa-postgresql): scaling tests with Testcontainers, batch fetching and limits
-- [JDBC](examples/jdbc-quickstart): measurements without Spring or a test framework
-- [Dashboard](examples/spring-boot-dashboard): a Spring Boot application with an N+1 query
 
 ## Supported versions
 
@@ -202,10 +181,13 @@ PostgreSQL 17 and H2. The plugins are tested with Maven 3.9 and 3.10, and with G
 Read the [limitations](docs/limitations.md) before you rely on a result. A measurement covers one thread, and
 queries on other threads make it incomplete.
 
-## Documentation
+## Documentation and examples
 
-The [documentation](docs/README.md) contains all guides, [troubleshooting](docs/troubleshooting.md) and
-[measurements of the overhead](docs/overhead.md).
+- [All guides](docs/README.md), including [troubleshooting](docs/troubleshooting.md) and the measured
+  [overhead](docs/overhead.md)
+- [JPA example](examples/jpa-postgresql): scaling tests with Testcontainers, batch fetching and limits
+- [JDBC example](examples/jdbc-quickstart): measurements without Spring or a test framework
+- [Dashboard example](examples/spring-boot-dashboard): a Spring Boot application with an N+1 query
 
 ## Contributing
 

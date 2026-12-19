@@ -13,7 +13,7 @@ Add the starter to a Spring Boot application that uses Spring MVC:
 <dependency>
   <groupId>me.batuhan.queryslope</groupId>
   <artifactId>queryslope-spring-boot-starter</artifactId>
-  <version>1.0.0-SNAPSHOT</version>
+  <version>1.0.0</version>
 </dependency>
 ```
 

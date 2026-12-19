@@ -3,7 +3,7 @@
 Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Public classes whose Javadoc says that
 they are not intended for applications are excluded and may change in any release.
 
-## Unreleased
+## 1.0.0 - 2026-12-19
 
 The first release.
 

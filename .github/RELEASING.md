@@ -20,11 +20,9 @@ command `expire`, then send it to `keyserver.ubuntu.com` again.
    ```
 
 2. Rename the section "Unreleased" in `CHANGELOG.md` to `1.0.0 - <date>`, for example `## 1.0.0 - 2027-01-31`.
-3. For the first release, remove the notes that nothing has been published from `README.md`,
-   `docs/installation.md` and `docs/command-line.md`.
-4. Refresh the screenshots if the dashboard changed, see [Contributing](../CONTRIBUTING.md#screenshots).
-5. Run the checks in the next section.
-6. Commit the changes as `chore(release): prepare version 1.0.0` and push them. Wait until the CI workflow of
+3. Refresh the screenshots if the dashboard changed, see [Contributing](../CONTRIBUTING.md#screenshots).
+4. Run the checks in the next section.
+5. Commit the changes as `chore(release): prepare version 1.0.0` and push them. Wait until the CI workflow of
    this commit succeeds.
 
 ## Rehearse it locally

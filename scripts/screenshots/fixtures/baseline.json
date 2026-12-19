@@ -12,7 +12,7 @@
       "5.12.2"
     ],
     "queryslope": [
-      "1.0.0-SNAPSHOT"
+      "1.0.0"
     ],
     "spring-boot": [
       "3.5.16"
@@ -170,7 +170,7 @@
       ]
     },
     {
-      "id": "me.batuhan.queryslope.examples.jpa.OrderServiceIT#shouldShipAnOrderWithOneUpdate()",
+      "id": "me.batuhan.queryslope.examples.jpa.OrderShippingIT#shouldShipAnOrderWithOneUpdate()",
       "kind": "LIMITS",
       "outcome": "PASSED",
       "databases": [

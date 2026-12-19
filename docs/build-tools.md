@@ -26,7 +26,7 @@ the `verify` phase:
     <dependency>
       <groupId>me.batuhan.queryslope</groupId>
       <artifactId>queryslope-bom</artifactId>
-      <version>1.0.0-SNAPSHOT</version>
+      <version>1.0.0</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
@@ -38,7 +38,7 @@ the `verify` phase:
     <plugin>
       <groupId>me.batuhan.queryslope</groupId>
       <artifactId>queryslope-maven-plugin</artifactId>
-      <version>1.0.0-SNAPSHOT</version>
+      <version>1.0.0</version>
       <executions>
         <execution>
           <goals>
@@ -90,11 +90,11 @@ The plugin is tested with Gradle 8.14 and 9.9 and supports the configuration cac
 ```kotlin
 plugins {
     java
-    id("me.batuhan.queryslope") version "1.0.0-SNAPSHOT"
+    id("me.batuhan.queryslope") version "1.0.0"
 }
 
 dependencies {
-    testImplementation(platform("me.batuhan.queryslope:queryslope-bom:1.0.0-SNAPSHOT"))
+    testImplementation(platform("me.batuhan.queryslope:queryslope-bom:1.0.0"))
     testImplementation("me.batuhan.queryslope:queryslope-spring-boot-test")
 }
 
@@ -108,11 +108,11 @@ The same build in the Groovy DSL:
 ```groovy
 plugins {
     id 'java'
-    id 'me.batuhan.queryslope' version '1.0.0-SNAPSHOT'
+    id 'me.batuhan.queryslope' version '1.0.0'
 }
 
 dependencies {
-    testImplementation platform('me.batuhan.queryslope:queryslope-bom:1.0.0-SNAPSHOT')
+    testImplementation platform('me.batuhan.queryslope:queryslope-bom:1.0.0')
     testImplementation 'me.batuhan.queryslope:queryslope-spring-boot-test'
 }
 

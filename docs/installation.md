@@ -3,8 +3,6 @@
 QuerySlope requires Java 17 or later. [Supported versions](../README.md#supported-versions) lists the tested
 versions of Spring Boot, JUnit and Hibernate.
 
-Version 1.0.0 has not been published yet. [Install a snapshot](#snapshots) before you follow these steps.
-
 ## Choose a module
 
 | Use case | Module | Scope |
@@ -23,7 +21,7 @@ or a JDBC driver into an application.
 <dependency>
   <groupId>me.batuhan.queryslope</groupId>
   <artifactId>queryslope-spring-boot-test</artifactId>
-  <version>1.0.0-SNAPSHOT</version>
+  <version>1.0.0</version>
   <scope>test</scope>
 </dependency>
 ```
@@ -34,7 +32,7 @@ Import `queryslope-bom` if you use more than one module, see [Maven and Gradle](
 
 ```kotlin
 dependencies {
-    testImplementation("me.batuhan.queryslope:queryslope-spring-boot-test:1.0.0-SNAPSHOT")
+    testImplementation("me.batuhan.queryslope:queryslope-spring-boot-test:1.0.0")
 }
 ```
 

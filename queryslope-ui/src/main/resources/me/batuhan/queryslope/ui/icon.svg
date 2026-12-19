@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>QuerySlope</title>
+  <rect width="1024" height="1024" rx="224" fill="#16181D"/>
+  <g transform="translate(137 143) scale(0.71)">
+    <path fill="#FFF8E7" d="M840 750A450 450 0 1 0 702.91041 870.91041L590.79220 758.79220A300 300 0 1 1 732.30412 642.30412Z"/>
+    <path fill="#3CF895" d="M382 512H564L994 942H812Z"/>
+  </g>
+</svg>

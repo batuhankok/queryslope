@@ -35,7 +35,7 @@ final class PageTemplate {
     }
     script.append("})();\n");
     String policy =
-        "default-src 'none'; connect-src "
+        "default-src 'none'; img-src data:; connect-src "
             + connections
             + "; style-src '"
             + hash(style)
@@ -43,7 +43,12 @@ final class PageTemplate {
             + hash(script.toString())
             + "'; base-uri 'none'; form-action 'none'";
     Map<String, String> values =
-        Map.of("policy", policy, "style", style, "script", script.toString(), "data", data);
+        Map.of(
+            "policy", policy,
+            "icon", base64(resource("icon.svg").getBytes(StandardCharsets.UTF_8)),
+            "style", style,
+            "script", script.toString(),
+            "data", data);
     // One pass, so that placeholders in the data are not replaced.
     return PLACEHOLDER
         .matcher(resource("page.html"))
@@ -65,9 +70,13 @@ final class PageTemplate {
     try {
       byte[] digest =
           MessageDigest.getInstance("SHA-256").digest(content.getBytes(StandardCharsets.UTF_8));
-      return "sha256-" + Base64.getEncoder().encodeToString(digest);
+      return "sha256-" + base64(digest);
     } catch (NoSuchAlgorithmException e) {
       throw new IllegalStateException("Every Java platform must provide SHA-256", e);
     }
+  }
+
+  private static String base64(byte[] content) {
+    return Base64.getEncoder().encodeToString(content);
   }
 }

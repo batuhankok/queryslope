@@ -130,7 +130,7 @@ try {
   await capture(browser, "tests", url + "#/tests");
   const failed = fixture("report.json").tests.find((test) => test.violations.length > 0);
   await capture(browser, "n-plus-one", url + "#/test/" + encodeURIComponent(
-    failed.module ? failed.module + ":" + failed.id : failed.id));
+    failed.module ? failed.module + ":" + failed.id : failed.id), { height: 845 });
   await capture(browser, "regressions", url + "#/regressions");
   await captureTerminal(browser, "terminal", "queryslope check report.json --baseline baseline.json",
     ["check", "report.json", "--baseline", "baseline.json"]);

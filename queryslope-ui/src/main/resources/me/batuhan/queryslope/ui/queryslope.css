@@ -147,9 +147,17 @@ pre {
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   color: var(--text);
   font-weight: 600;
   text-decoration: none;
+}
+
+.brand img {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 button {

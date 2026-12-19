@@ -166,7 +166,8 @@ async function render(focus) {
   view = {};
   app.replaceChildren(
     el("header", { class: "topbar" },
-      el("a", { href: "#/", class: "brand" }, "QuerySlope"),
+      el("a", { href: "#/", class: "brand" },
+        el("img", { src: document.querySelector("link[rel=icon]").href, alt: "" }), "QuerySlope"),
       navigationBar(path),
       el("div", { id: "connection" }, connectionStatus()),
       el("button", { type: "button", class: "icon-button", "aria-label": "Switch theme", onclick: toggleTheme }, icon(THEME_ICON))),
