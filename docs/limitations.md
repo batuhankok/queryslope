@@ -26,6 +26,9 @@ without QuerySlope.
 
 ## Counts and times
 
+- Rows are not counted. A `join fetch` of a collection passes with one query, even if it multiplies the rows of
+  the result. Hibernate 6 and later remove the duplicate parents from the list, so an assertion on its size does
+  not reveal this either. [Batch fetching](n-plus-one.md#fix-it) avoids the additional rows.
 - Execution time covers the JDBC `execute` call. Fetching rows from the result set is not included.
 - Statements that fail while being prepared are not executions and are not counted.
 - A stored procedure is one execution, whatever it does in the database.
