@@ -4,6 +4,7 @@ import static me.batuhan.queryslope.analysis.Queries.ALL_ORDERS;
 import static me.batuhan.queryslope.analysis.Queries.CUSTOMERS_BY_IDS;
 import static me.batuhan.queryslope.analysis.Queries.CUSTOMER_BY_ID;
 import static me.batuhan.queryslope.analysis.Queries.execute;
+import static me.batuhan.queryslope.analysis.Queries.executeReading;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -203,6 +204,58 @@ class ScalingAnalysisTest {
             "Expected the query count to grow at most 5.0 times but it grew from 2 to 11.");
   }
 
+  private static ScalingPolicy maxRows(double rows) {
+    return new ScalingPolicy(
+        true, true, OptionalDouble.empty(), OptionalDouble.of(rows), OptionalDouble.empty());
+  }
+
+  @Test
+  void shouldLimitTheRowsForEachRecord() {
+    // The settings do not depend on the number of orders and must not count for each of them.
+    List<ScalingSample> samples =
+        samples(
+            size -> {
+              executeReading(50, "select name from settings");
+              executeReading(12 * size, ALL_ORDERS);
+            },
+            1,
+            10,
+            100);
+
+    ScalingAnalysis accepted = ScalingAnalysis.of(samples, maxRows(12));
+    assertThat(accepted.rowsPerRecord()).hasValue(12);
+    assertThat(accepted.violations()).isEmpty();
+    assertThat(accepted.describe())
+        .contains("Each additional record reads 12.00 rows with 36.00 values.");
+    assertThat(ScalingAnalysis.of(samples, maxRows(8)).violations())
+        .containsExactly("Expected at most 8.00 rows for each additional record but read 12.00.");
+    assertThat(ScalingAnalysis.of(samples, ScalingPolicy.DEFAULT).violations()).isEmpty();
+  }
+
+  @Test
+  void shouldLimitTheValuesForEachRecord() {
+    List<ScalingSample> samples = samples(size -> executeReading(size, ALL_ORDERS), 1, 10, 100);
+    ScalingPolicy policy =
+        new ScalingPolicy(
+            true, true, OptionalDouble.empty(), OptionalDouble.empty(), OptionalDouble.of(2.5));
+
+    assertThat(ScalingAnalysis.of(samples, policy).violations())
+        .containsExactly("Expected at most 2.50 values for each additional record but read 3.00.");
+  }
+
+  @Test
+  void shouldNotAcceptARowLimitThatCannotBeChecked() {
+    List<ScalingSample> samples = samples(size -> executeReading(size, ALL_ORDERS), 0, 10);
+    ScalingPolicy policy =
+        new ScalingPolicy(
+            true, false, OptionalDouble.empty(), OptionalDouble.of(1), OptionalDouble.of(1));
+
+    assertThat(ScalingAnalysis.of(samples, policy).violations())
+        .containsExactly(
+            "The number of rows for each record needs two measured sizes above 0.",
+            "The number of values for each record needs two measured sizes above 0.");
+  }
+
   @Test
   void shouldTreatGrowthFromZeroAsUnlimited() {
     List<ScalingSample> samples =
@@ -226,5 +279,7 @@ class ScalingAnalysisTest {
         .isThrownBy(() -> ScalingAnalysis.of(samples, ScalingPolicy.DEFAULT));
     assertThatIllegalArgumentException().isThrownBy(() -> maxRatio(Double.NaN));
     assertThatIllegalArgumentException().isThrownBy(() -> maxRatio(0.5));
+    assertThatIllegalArgumentException().isThrownBy(() -> maxRows(Double.NaN));
+    assertThatIllegalArgumentException().isThrownBy(() -> maxRows(-1));
   }
 }

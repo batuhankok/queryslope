@@ -40,15 +40,20 @@ final class QueryScalingExtension implements TestTemplateInvocationContextProvid
   }
 
   private static ScalingPolicy policy(QueryScalingTest annotation) {
-    double ratio = annotation.maxQueryGrowthRatio();
     try {
       return new ScalingPolicy(
           annotation.failOnNPlusOne(),
           annotation.failOnInconclusive(),
-          ratio == 0 ? OptionalDouble.empty() : OptionalDouble.of(ratio));
+          limit(annotation.maxQueryGrowthRatio()),
+          limit(annotation.maxRowsPerRecord()),
+          limit(annotation.maxValuesPerRecord()));
     } catch (IllegalArgumentException e) {
       throw new ExtensionConfigurationException("Invalid @QueryScalingTest: " + e.getMessage(), e);
     }
+  }
+
+  private static OptionalDouble limit(double value) {
+    return value == 0 ? OptionalDouble.empty() : OptionalDouble.of(value);
   }
 
   private static String describe(ExtensionContext context) {

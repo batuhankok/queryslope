@@ -146,6 +146,8 @@ public final class ReportJson {
     map.put("failOnNPlusOne", policy.failOnNPlusOne());
     map.put("failOnInconclusive", policy.failOnInconclusive());
     policy.maxQueryGrowthRatio().ifPresent(value -> map.put("maxQueryGrowthRatio", value));
+    policy.maxRowsPerRecord().ifPresent(value -> map.put("maxRowsPerRecord", value));
+    policy.maxValuesPerRecord().ifPresent(value -> map.put("maxValuesPerRecord", value));
     return map;
   }
 
@@ -170,6 +172,8 @@ public final class ReportJson {
           Map<String, Object> categories = new LinkedHashMap<>();
           counts.executionsByCategory().forEach((key, value) -> categories.put(key.name(), value));
           map.put("executionsByCategory", categories);
+          counts.rows().ifPresent(value -> map.put("rows", value));
+          counts.values().ifPresent(value -> map.put("values", value));
           map.put("complete", counts.complete());
           map.put("truncated", counts.truncated());
           counts.elapsedMicros().ifPresent(value -> map.put("elapsedMicros", value));
@@ -183,6 +187,12 @@ public final class ReportJson {
     statement.fingerprint().ifPresent(value -> map.put("fingerprint", value));
     statement.text().ifPresent(value -> map.put("text", value));
     map.put("executions", statement.executions());
+    if (!statement.rows().isEmpty()) {
+      map.put("rows", statement.rows());
+    }
+    if (!statement.values().isEmpty()) {
+      map.put("values", statement.values());
+    }
     statement.growth().ifPresent(value -> map.put("growth", value.name()));
     map.put("nPlusOne", statement.nPlusOne());
     statement.longestMicros().ifPresent(value -> map.put("longestMicros", value));
@@ -207,7 +217,9 @@ public final class ReportJson {
     }
     List<Statement> statements = new ArrayList<>();
     for (Statement statement : test.objects("statements", ReportJson::readStatement)) {
-      if (statement.executions().size() != samples.size()) {
+      if (statement.executions().size() != samples.size()
+          || !matches(statement.rows(), samples)
+          || !matches(statement.values(), samples)) {
         throw test.invalid("The statements do not match the samples");
       }
       statements.add(statement);
@@ -232,13 +244,23 @@ public final class ReportJson {
         statements);
   }
 
+  /** Reports of version 1.0 do not contain rows and values. */
+  private static boolean matches(List<Long> counts, List<Sample> samples) {
+    return counts.isEmpty() || counts.size() == samples.size();
+  }
+
   private static Policy readPolicy(JsonObject policy) throws InvalidReportException {
     return new Policy(
         policy.bool("failOnNPlusOne"),
         policy.bool("failOnInconclusive"),
-        policy.has("maxQueryGrowthRatio")
-            ? OptionalDouble.of(policy.decimal("maxQueryGrowthRatio"))
-            : OptionalDouble.empty());
+        readLimit(policy, "maxQueryGrowthRatio"),
+        readLimit(policy, "maxRowsPerRecord"),
+        readLimit(policy, "maxValuesPerRecord"));
+  }
+
+  private static OptionalDouble readLimit(JsonObject policy, String name)
+      throws InvalidReportException {
+    return policy.has(name) ? OptionalDouble.of(policy.decimal(name)) : OptionalDouble.empty();
   }
 
   private static TotalGrowth readGrowth(JsonObject growth) throws InvalidReportException {
@@ -264,7 +286,9 @@ public final class ReportJson {
                   sample.numbersByConstant("executionsByCategory", StatementCategory.class),
                   sample.bool("complete"),
                   sample.bool("truncated"),
-                  elapsed));
+                  elapsed,
+                  sample.optionalNumber("rows"),
+                  sample.optionalNumber("values")));
     }
     return new Sample(size, status, counts);
   }
@@ -280,6 +304,8 @@ public final class ReportJson {
             : Optional.empty(),
         statement.bool("nPlusOne"),
         statement.optionalNumber("longestMicros"),
-        statement.strings("callSites"));
+        statement.strings("callSites"),
+        statement.has("rows") ? statement.numbers("rows") : List.of(),
+        statement.has("values") ? statement.numbers("values") : List.of());
   }
 }

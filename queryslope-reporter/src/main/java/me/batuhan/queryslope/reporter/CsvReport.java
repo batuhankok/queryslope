@@ -30,7 +30,9 @@ final class CsvReport {
           "deletes",
           "failed",
           "complete",
-          "elapsed_ms");
+          "elapsed_ms",
+          "rows",
+          "values");
 
   private CsvReport() {}
 
@@ -42,7 +44,7 @@ final class CsvReport {
         appendRow(out, Stream.concat(testColumns(test), sampleColumns(sample)));
       }
       if (test.samples().isEmpty()) {
-        appendRow(out, Stream.concat(testColumns(test), Stream.generate(() -> "").limit(11)));
+        appendRow(out, Stream.concat(testColumns(test), Stream.generate(() -> "").limit(13)));
       }
     }
     return out.toString();
@@ -68,7 +70,7 @@ final class CsvReport {
         sample
             .counts()
             .map(CsvReport::countColumns)
-            .orElseGet(() -> Stream.generate(() -> "").limit(9)));
+            .orElseGet(() -> Stream.generate(() -> "").limit(11)));
   }
 
   private static Stream<String> countColumns(Counts counts) {
@@ -81,11 +83,17 @@ final class CsvReport {
         executions(counts, StatementCategory.DELETE),
         String.valueOf(counts.failedExecutions()),
         String.valueOf(counts.complete()),
-        milliseconds(counts.elapsedMicros()));
+        milliseconds(counts.elapsedMicros()),
+        optional(counts.rows()),
+        optional(counts.values()));
   }
 
   private static String executions(Counts counts, StatementCategory category) {
     return String.valueOf(counts.executionsByCategory().getOrDefault(category, 0L));
+  }
+
+  private static String optional(OptionalLong count) {
+    return count.isPresent() ? String.valueOf(count.getAsLong()) : "";
   }
 
   private static String milliseconds(OptionalLong micros) {

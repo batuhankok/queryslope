@@ -33,6 +33,8 @@ public final class Measurement {
   private final Counts total;
   private final Map<StatementCategory, Counts> byCategory = new EnumMap<>(StatementCategory.class);
   private final long failedExecutions;
+  private final long rows;
+  private final long values;
   private final long batchExecutions;
   private final long batchEntries;
   private final List<QueryExecution> executions;
@@ -53,6 +55,8 @@ public final class Measurement {
         .forEach((category, totals) ->
             byCategory.put(category, new Counts(totals.executions(), totals.statements())));
     this.failedExecutions = capture.totals().failures();
+    this.rows = capture.totals().rows();
+    this.values = capture.totals().values();
     this.batchExecutions = capture.batchExecutions();
     this.batchEntries = capture.batchEntries();
     this.executions = List.copyOf(capture.executions());
@@ -105,6 +109,34 @@ public final class Measurement {
   /** {@return the number of JDBC execute calls that threw an exception} */
   public long failedExecutionCount() {
     return failedExecutions;
+  }
+
+  /**
+   * Returns the number of rows that were read from the results of the measured executions while the
+   * measurement was open. Every successful {@link java.sql.ResultSet#next()} counts as one row.
+   *
+   * <p>Rows that the database returned but nobody read are not included. Neither are generated
+   * keys, cursors returned by stored procedures and rows reached by moving a scrollable result in
+   * another way.
+   *
+   * @since 1.1.0
+   */
+  public long rowCount() {
+    return rows;
+  }
+
+  /**
+   * Returns the number of column values in the {@linkplain #rowCount() rows that were read}, which
+   * is the number of rows times the number of columns of their result. Values count even if the
+   * application did not ask for them, because the database sent them with the row.
+   *
+   * <p>Unlike the number of rows, this shows that a join repeats the columns of the parent for each
+   * of its children. It does not consider how long the values are.
+   *
+   * @since 1.1.0
+   */
+  public long valueCount() {
+    return values;
   }
 
   /** {@return the number of batch execute calls} */

@@ -146,6 +146,7 @@ class ReportFormatTest {
         List.of(
             json.replaceFirst("\"executions\": 2,", "\"executions\": -2,"),
             json.replaceFirst("\"executions\": \\[1, 10, 100]", "\"executions\": [1, 10]"),
+            json.replaceFirst("\"rows\": \\[1, 10, 100]", "\"rows\": [1, 10]"),
             json.replaceFirst("\"size\": 10,", "\"size\": 1,"),
             json.replaceFirst("\"kind\": \"SCALING\"", "\"kind\": \"LIMITS\""))) {
       assertThat(changed).isNotEqualTo(json);

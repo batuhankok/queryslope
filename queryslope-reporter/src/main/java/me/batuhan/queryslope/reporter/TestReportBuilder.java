@@ -142,7 +142,9 @@ public final class TestReportBuilder {
             new Policy(
                 policy.failOnNPlusOne(),
                 policy.failOnInconclusive(),
-                policy.maxQueryGrowthRatio())),
+                policy.maxQueryGrowthRatio(),
+                policy.maxRowsPerRecord(),
+                policy.maxValuesPerRecord())),
         outcome == Outcome.ABORTED ? List.of() : violations,
         Optional.of(new TotalGrowth(total.growth(), total.queriesPerRecord(), total.explanation())),
         samples,
@@ -164,7 +166,9 @@ public final class TestReportBuilder {
         byCategory,
         measurement.isComplete() && measurement.isInstrumentationPresent(),
         measurement.isTruncated(),
-        OptionalLong.of(measurement.elapsed().toNanos() / 1_000));
+        OptionalLong.of(measurement.elapsed().toNanos() / 1_000),
+        OptionalLong.of(measurement.rowCount()),
+        OptionalLong.of(measurement.valueCount()));
   }
 
   private static List<String> databases(List<Measurement> measurements) {
@@ -222,6 +226,8 @@ public final class TestReportBuilder {
         growth.map(value -> value.estimate().growth()),
         growth.map(ShapeGrowth::nPlusOne).orElse(false),
         OptionalLong.of(longest),
-        callSites);
+        callSites,
+        statistics.stream().map(value -> value.map(ShapeStatistics::rows).orElse(0L)).toList(),
+        statistics.stream().map(value -> value.map(ShapeStatistics::values).orElse(0L)).toList());
   }
 }

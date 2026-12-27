@@ -59,6 +59,8 @@ scope of each size.
 - The persistence context is flushed again before the measurement ends, so that pending changes count.
 - An execution is one call to a JDBC `execute` method. A batch of 50 inserts is one execution with 50
   statements.
+- Rows and column values count when the measured code reads them. Rows that are read after the measurement ended
+  are not included.
 - Failed executions are counted. The result contains the exception type and SQLSTATE, but not the message.
 - Nested measurements are independent. The outer one includes the executions of the inner one.
 - Only the thread that opened the measurement is measured. See [Limitations](limitations.md#threads).

@@ -163,6 +163,8 @@ function testDetails(key, state) {
       { label: scaling ? "Size" : "Measurement", numeric: true, cell: ([sample, index]) => scaling ? sample.size : index + 1 },
       { label: "Queries", numeric: true, cell: ([sample]) => queryCount(sample) },
       { label: "Statements", numeric: true, cell: ([sample]) => measured(sample, sample.statements) },
+      { label: "Rows", numeric: true, cell: ([sample]) => measured(sample, known(sample.rows)) },
+      { label: "Values", numeric: true, cell: ([sample]) => measured(sample, known(sample.values)) },
       { label: "Failed", numeric: true, cell: ([sample]) => measured(sample, sample.failedExecutions) },
       { label: "Time", numeric: true, cell: ([sample]) => measured(sample, milliseconds(sample.elapsedMicros)) },
     ], test.samples.map((sample, index) => [sample, index]))),
@@ -176,6 +178,11 @@ function measured(sample, value) {
   return sample.status === "MEASURED" ? value : "not measured";
 }
 
+/** Reports of version 1.0 do not contain rows and values. */
+function known(count) {
+  return count === undefined ? "unknown" : count;
+}
+
 function statementDetails(test, statement) {
   return el("article", { class: "statement" },
     el("header", {},
@@ -184,7 +191,9 @@ function statementDetails(test, statement) {
       el("span", {}, "longest " + milliseconds(statement.longestMicros))),
     sql(statement.text),
     el("p", {}, statement.executions.map((count, index) =>
-      sampleValue(test.samples[index].size, measured(test.samples[index], count)))),
+      sampleValue(test.samples[index].size, measured(test.samples[index], statement.rows
+        ? count + " (" + plural(statement.rows[index], "row", "rows") + ", "
+          + plural(statement.values[index], "value", "values") + ")" : count)))),
     (statement.callSites || []).map((callSite) => hint("at " + callSite)));
 }
 

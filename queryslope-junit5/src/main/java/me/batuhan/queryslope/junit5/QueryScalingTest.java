@@ -61,4 +61,24 @@ public @interface QueryScalingTest {
    * 0. The default 0 accepts any ratio.
    */
   double maxQueryGrowthRatio() default 0;
+
+  /**
+   * The largest accepted number of rows that are read for each additional record. The rows of all
+   * statements are added up, so include the related records of the fixture. The default 0 accepts
+   * any number.
+   *
+   * @see ScalingAnalysis#rowsPerRecord()
+   * @since 1.1.0
+   */
+  double maxRowsPerRecord() default 0;
+
+  /**
+   * The largest accepted number of column values that are read for each additional record. This
+   * detects joins that repeat the columns of the parent for each element of a collection. The
+   * default 0 accepts any number.
+   *
+   * @see ScalingAnalysis#valuesPerRecord()
+   * @since 1.1.0
+   */
+  double maxValuesPerRecord() default 0;
 }

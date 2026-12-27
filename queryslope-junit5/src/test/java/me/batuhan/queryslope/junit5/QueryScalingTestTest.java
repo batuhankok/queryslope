@@ -56,6 +56,62 @@ class QueryScalingTestTest {
     }
   }
 
+  /** Each customer has 3 addresses and 4 orders. */
+  abstract static class CollectionsCase {
+
+    final ShopDatabase database = new ShopDatabase();
+
+    @BeforeEach
+    void createFixture(int size) {
+      database.execute("create table addresses (customer_id int)");
+      database.execute("create table orders (customer_id int)");
+      database.insertCustomers(size);
+      database.execute(
+          "insert into addresses select c.id from customers c, system_range(1, 3) numbers");
+      database.execute(
+          "insert into orders select c.id from customers c, system_range(1, 4) numbers");
+    }
+  }
+
+  static class MultipliedRowsCase extends CollectionsCase {
+
+    @QueryScalingTest(
+        sizes = {1, 10, 100},
+        maxRowsPerRecord = 8)
+    void load(int size, QuerySlopeScope scope) {
+      scope.measure(() ->
+          database.countRows(
+              "select c.id from customers c join addresses a on a.customer_id = c.id"
+                  + " join orders o on o.customer_id = c.id"));
+    }
+  }
+
+  static class SeparateQueriesCase extends CollectionsCase {
+
+    @QueryScalingTest(
+        sizes = {1, 10, 100},
+        maxRowsPerRecord = 8)
+    void load(int size, QuerySlopeScope scope) {
+      scope.measure(() -> {
+        database.countRows("select id from customers");
+        database.countRows("select customer_id from addresses");
+        database.countRows("select customer_id from orders");
+      });
+    }
+  }
+
+  @Test
+  void shouldRejectACollectionJoinThatMultipliesTheRows() {
+    assertThat(failureOf(Fixtures.run(MultipliedRowsCase.class), TEMPLATE))
+        .contains("Expected at most 8.00 rows for each additional record but read 12.00.")
+        .contains("Growth: CONSTANT.");
+  }
+
+  @Test
+  void shouldAcceptSeparateQueriesForCollections() {
+    Fixtures.run(SeparateQueriesCase.class).allEvents().assertStatistics(stats -> stats.failed(0));
+  }
+
   static class BrokenCase {
 
     private final ShopDatabase database = new ShopDatabase();

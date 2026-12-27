@@ -7,7 +7,7 @@ Start with [Installation](installation.md), then write a [scaling test](scaling-
 
 - [Installation](installation.md): dependencies for Maven and Gradle, and which module to use
 - [Annotations and scopes](annotations.md): query limits, and what exactly is measured
-- [Scaling tests](scaling-tests.md): fixtures, growth rules and policies
+- [Scaling tests](scaling-tests.md): fixtures, growth rules, rows and policies
 - [N+1 queries](n-plus-one.md): how to find and fix them, with measured results
 
 ## Reports

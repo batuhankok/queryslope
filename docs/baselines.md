@@ -19,9 +19,9 @@ Run all tests from a clean build directory, then accept the result with one of t
 queryslope baseline target/queryslope/report.json
 ```
 
-Keep the baseline in `.queryslope/baseline.json` and commit it. It contains query counts and redacted
-statements, but no timings, timestamps or source locations. Recording the same results again does not change
-the file.
+Keep the baseline in `.queryslope/baseline.json` and commit it. It contains redacted statements
+and the numbers of queries, rows and values, but no timings, timestamps or source locations. Recording the same
+results again does not change the file.
 
 Updating an existing baseline requires an explicit option, `-Dqueryslope.replace=true` or `--replace`. Review
 the difference in the pull request like any other change.
@@ -70,7 +70,7 @@ Tests are matched by module, class, method and parameter types. Invocations of p
 matched by their position, because arguments may contain confidential data.
 
 A test regressed if it executes more queries for at least one dataset size, or if it contains more N+1
-queries. There is no tolerance. Timings are never compared.
+queries. There is no tolerance. Timings, rows and values are never compared.
 
 A test is inconclusive if
 

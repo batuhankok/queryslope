@@ -19,7 +19,7 @@ import me.batuhan.queryslope.core.SqlShape.Omission;
 
 /**
  * The mutable state behind one capture. Only the thread that opened it touches it, apart from
- * {@link #unattributedExecutions}.
+ * {@link #unattributedExecutions} and the number of rows and values.
  */
 final class ActiveCapture {
 
@@ -87,7 +87,8 @@ final class ActiveCapture {
     return new Measurement(this, elapsed);
   }
 
-  void record(
+  /** Returns the totals that count the rows of the execution's result. */
+  List<Totals> record(
       Supplier<ExecutedSql> sql, long executionStartNanos, long durationNanos, Throwable failure) {
     ExecutedSql executed = null;
     try {
@@ -95,13 +96,19 @@ final class ActiveCapture {
     } catch (RuntimeException e) {
       // Leave the observed call alone. The measurement reports the gap instead.
     }
+    List<Totals> rowTotals = new ArrayList<>();
     for (ActiveCapture capture = this; capture != null; capture = capture.parent) {
-      capture.add(executed, executionStartNanos, durationNanos, failure);
+      capture.add(executed, executionStartNanos, durationNanos, failure, rowTotals);
     }
+    return rowTotals;
   }
 
   private void add(
-      ExecutedSql executed, long executionStartNanos, long durationNanos, Throwable failure) {
+      ExecutedSql executed,
+      long executionStartNanos,
+      long durationNanos,
+      Throwable failure,
+      List<Totals> rowTotals) {
     Map<SqlShape, Integer> entriesByShape = new LinkedHashMap<>();
     boolean batch = executed != null && executed.batch;
     if (executed == null) {
@@ -128,7 +135,9 @@ final class ActiveCapture {
       shapeTotals.add(entry.getValue(), durationNanos, failure);
       recordInput(shapeTotals, digest);
       location.ifPresent(shapeTotals::addCallSite);
+      rowTotals.add(shapeTotals);
     }
+    rowTotals.add(totals);
     entriesByCategory.forEach((category, count) ->
         totalsByCategory
             .computeIfAbsent(category, key -> new Totals())
@@ -278,6 +287,11 @@ final class ActiveCapture {
     private long durationNanos;
     private long longestNanos;
 
+    /** Results may be read on another thread than the one that executed the statement. */
+    private final AtomicLong rows = new AtomicLong();
+
+    private final AtomicLong values = new AtomicLong();
+
     /** Becomes {@code null} once the number of distinct inputs can no longer be determined. */
     private Set<InputDigest> inputs = new HashSet<>();
 
@@ -307,6 +321,19 @@ final class ActiveCapture {
       return statements;
     }
 
+    void addRow(int columns) {
+      rows.incrementAndGet();
+      values.addAndGet(columns);
+    }
+
+    long values() {
+      return values.get();
+    }
+
+    long rows() {
+      return rows.get();
+    }
+
     long failures() {
       return failures;
     }
@@ -331,7 +358,9 @@ final class ActiveCapture {
                       entry.getKey().methodName(),
                       entry.getKey().lineNumber(),
                       entry.getValue()))
-              .toList());
+              .toList(),
+          rows(),
+          values());
     }
   }
 }

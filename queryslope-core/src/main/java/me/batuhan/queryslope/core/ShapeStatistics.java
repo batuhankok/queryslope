@@ -19,6 +19,8 @@ import java.util.OptionalLong;
  * @param callSites the first few distinct call sites. Empty unless {@linkplain
  *     CaptureOptions#withCallSitesIn recording was requested}. Executions that are missing here
  *     have an unknown call site
+ * @param rows the rows that were {@linkplain Measurement#rowCount() read} from the results
+ * @param values the {@linkplain Measurement#valueCount() column values} in these rows
  * @since 1.0.0
  */
 public record ShapeStatistics(
@@ -29,9 +31,34 @@ public record ShapeStatistics(
     OptionalLong distinctInputs,
     Duration executionTime,
     Duration longestExecution,
-    List<CallSite> callSites) {
+    List<CallSite> callSites,
+    long rows,
+    long values) {
 
   public ShapeStatistics {
     callSites = List.copyOf(callSites);
+  }
+
+  /** Creates statistics without rows and values. */
+  public ShapeStatistics(
+      SqlShape shape,
+      long executions,
+      long statements,
+      long failedExecutions,
+      OptionalLong distinctInputs,
+      Duration executionTime,
+      Duration longestExecution,
+      List<CallSite> callSites) {
+    this(
+        shape,
+        executions,
+        statements,
+        failedExecutions,
+        distinctInputs,
+        executionTime,
+        longestExecution,
+        callSites,
+        0,
+        0);
   }
 }

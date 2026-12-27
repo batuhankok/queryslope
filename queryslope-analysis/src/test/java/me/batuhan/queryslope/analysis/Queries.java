@@ -23,6 +23,14 @@ final class Queries {
         .finish(() -> ExecutedSql.single(sql, SqlSyntax.STANDARD, List.of(parameters)), null);
   }
 
+  static void executeReading(int rows, String sql) {
+    ExecutionRecorder.InFlight execution = ExecutionRecorder.start();
+    execution.finish(() -> ExecutedSql.single(sql, SqlSyntax.STANDARD, List.of()), null);
+    for (int row = 0; row < rows; row++) {
+      execution.rowRead(3);
+    }
+  }
+
   static void executeBatch(String sql, int entries) {
     ExecutionRecorder.start()
         .finish(() -> ExecutedSql.preparedBatch(sql, entries, SqlSyntax.STANDARD), null);

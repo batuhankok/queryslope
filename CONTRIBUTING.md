@@ -54,7 +54,7 @@ commit only images whose content changed.
 
 ## Benchmarks
 
-`benchmarks` measures the [overhead](docs/overhead.md) of recording queries. It takes about five minutes:
+`benchmarks` measures the [overhead](docs/overhead.md) of recording queries. It takes about six minutes:
 
 ```bash
 ./mvnw -pl benchmarks -am -DskipTests -DskipITs -Prun-benchmarks verify

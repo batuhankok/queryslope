@@ -94,7 +94,9 @@
       ],
       "policy": {
         "failOnNPlusOne": true,
-        "failOnInconclusive": true
+        "failOnInconclusive": true,
+        "maxRowsPerRecord": 2.0,
+        "maxValuesPerRecord": 4.0
       },
       "violations": [
         "Size 10: the test failed."
@@ -150,7 +152,9 @@
       ],
       "policy": {
         "failOnNPlusOne": true,
-        "failOnInconclusive": true
+        "failOnInconclusive": true,
+        "maxRowsPerRecord": 2.0,
+        "maxValuesPerRecord": 4.0
       },
       "violations": [
         "1 query repeats for each record (N+1)."
@@ -168,6 +172,8 @@
           "statements": 2,
           "failedExecutions": 0,
           "executionsByCategory": {"SELECT": 2},
+          "rows": 2,
+          "values": 4,
           "complete": true,
           "truncated": false
         },
@@ -178,6 +184,8 @@
           "statements": 11,
           "failedExecutions": 0,
           "executionsByCategory": {"SELECT": 11},
+          "rows": 20,
+          "values": 40,
           "complete": true,
           "truncated": false
         },
@@ -188,6 +196,8 @@
           "statements": 101,
           "failedExecutions": 0,
           "executionsByCategory": {"SELECT": 101},
+          "rows": 200,
+          "values": 400,
           "complete": true,
           "truncated": false
         }
@@ -198,6 +208,8 @@
           "fingerprint": "669b4fa0",
           "text": "select name from customers where id = ?",
           "executions": [1, 10, 100],
+          "rows": [1, 10, 100],
+          "values": [2, 20, 200],
           "growth": "LINEAR",
           "nPlusOne": true
         },
@@ -206,6 +218,8 @@
           "fingerprint": "7ea8d3dc",
           "text": "select reference, customer_id from orders",
           "executions": [1, 1, 1],
+          "rows": [1, 10, 100],
+          "values": [2, 20, 200],
           "growth": "CONSTANT",
           "nPlusOne": false
         }

@@ -17,6 +17,11 @@ Hibernate statistics are global to a session factory and count only the statemen
 counts the statements of one thread during one measurement, whichever library executes them, and compares
 several dataset sizes.
 
+## Does it detect a fetch join that multiplies the rows?
+
+Yes, with a limit. The number of queries does not change, so set `maxValuesPerRecord` in the
+[scaling test](scaling-tests.md#rows-and-values). It requires version 1.1.0.
+
 ## Does it analyze execution plans?
 
 No. QuerySlope counts and times statements. It does not explain them, and it does not suggest indexes.

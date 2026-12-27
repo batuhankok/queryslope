@@ -50,6 +50,20 @@ final class ShopDatabase {
     }
   }
 
+  int countRows(String query) {
+    try (Connection connection = dataSource.getConnection();
+        Statement statement = connection.createStatement();
+        ResultSet rows = statement.executeQuery(query)) {
+      int count = 0;
+      while (rows.next()) {
+        count++;
+      }
+      return count;
+    } catch (SQLException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
   int countCustomers() {
     try (Connection connection = dataSource.getConnection();
         Statement statement = connection.createStatement();

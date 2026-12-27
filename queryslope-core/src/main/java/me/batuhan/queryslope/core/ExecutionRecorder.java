@@ -1,5 +1,6 @@
 package me.batuhan.queryslope.core;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
 
@@ -69,6 +70,7 @@ public final class ExecutionRecorder {
 
     private final ActiveCapture capture;
     private final long startNanos;
+    private volatile List<ActiveCapture.Totals> rowTotals = List.of();
 
     private InFlight(ActiveCapture capture, long startNanos) {
       this.capture = capture;
@@ -89,7 +91,31 @@ public final class ExecutionRecorder {
       }
       long durationNanos = System.nanoTime() - startNanos;
       Objects.requireNonNull(sql, "sql");
-      capture.record(sql, startNanos, durationNanos, failure);
+      rowTotals = capture.record(sql, startNanos, durationNanos, failure);
+    }
+
+    /**
+     * Tells whether a capture records this execution. If not, there is no need to observe its
+     * result.
+     *
+     * @since 1.1.0
+     */
+    public boolean isRecorded() {
+      return capture != null;
+    }
+
+    /**
+     * Counts one row that was read from the result of this execution. Rows read after a capture
+     * closed are not part of its measurement. Any thread may call this method after {@link
+     * #finish}.
+     *
+     * @param columns the number of columns of the result
+     * @since 1.1.0
+     */
+    public void rowRead(int columns) {
+      for (ActiveCapture.Totals totals : rowTotals) {
+        totals.addRow(columns);
+      }
     }
   }
 }

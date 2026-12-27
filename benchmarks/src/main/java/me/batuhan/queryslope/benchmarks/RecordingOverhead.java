@@ -30,7 +30,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /**
  * Loads 100 customers by their primary key, one query each, and reports the time of one query. This
  * is the pattern of an N+1 problem, and with H2 the query itself takes little time, so that the
- * overhead becomes visible.
+ * overhead becomes visible. Other benchmarks read 10,000 orders with one query and report the time
+ * of one row.
  */
 @State(Scope.Benchmark)
 @BenchmarkMode(Mode.AverageTime)
@@ -42,6 +43,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 public class RecordingOverhead {
 
   static final int QUERIES = 100;
+  static final int ROWS = 10_000;
 
   private static final CaptureOptions WITH_CALL_SITES =
       CaptureOptions.DEFAULT.withCallSitesIn("me.batuhan.queryslope.benchmarks");
@@ -74,6 +76,13 @@ public class RecordingOverhead {
       for (int id = 0; id < QUERIES; id++) {
         statement.execute("insert into customers values (" + id + ", 'Customer " + id + "')");
       }
+      statement.execute("create table orders (id bigint primary key, reference varchar(100))");
+      statement.execute(
+          "insert into orders select n, 'Order ' || n from "
+              + (database.equals("h2") ? "system_range" : "generate_series")
+              + "(1, "
+              + ROWS
+              + ") as s(n)");
     }
   }
 
@@ -103,6 +112,33 @@ public class RecordingOverhead {
   @Benchmark
   public Object measuredWithCallSites() throws SQLException {
     return QuerySlope.capture(WITH_CALL_SITES, () -> loadCustomers(wrapped));
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(ROWS)
+  @OutputTimeUnit(TimeUnit.NANOSECONDS)
+  public int rowsWithoutQuerySlope() throws SQLException {
+    return loadOrders(plain);
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(ROWS)
+  @OutputTimeUnit(TimeUnit.NANOSECONDS)
+  public Object rowsMeasured() throws SQLException {
+    return QuerySlope.capture(() -> loadOrders(wrapped));
+  }
+
+  private static int loadOrders(DataSource dataSource) throws SQLException {
+    int length = 0;
+    try (Connection connection = dataSource.getConnection();
+        PreparedStatement statement =
+            connection.prepareStatement("select id, reference from orders");
+        ResultSet rows = statement.executeQuery()) {
+      while (rows.next()) {
+        length += rows.getString(2).length();
+      }
+    }
+    return length;
   }
 
   private static int loadCustomers(DataSource dataSource) throws SQLException {

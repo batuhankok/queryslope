@@ -56,6 +56,38 @@ message that an N+1 query cannot be ruled out.
 `minRepetitions` times with as many different parameters. The default is 5. Repetition with identical
 parameters is not reported, and neither are statements whose text was omitted.
 
+## Rows and values
+
+A query count does not show how much data a query returns. Since version 1.1.0, the message and the report also
+contain the number of rows that were read, and the number of column values in these rows. A result with 500 rows
+and 11 columns has 5,500 values.
+
+The following numbers were measured with Hibernate 6.6 on H2, for authors with 7 other columns and 20 books each:
+
+| | Queries for 200 authors | Rows for each author | Values for each author |
+| --- | --- | --- | --- |
+| `join fetch` | 1 | 20 | 220 |
+| `@BatchSize(size = 25)` | 9 | 21 | 68 |
+
+Both ways read about the same number of rows. The join repeats all columns of the author in each of them, so only
+the number of values reveals it. Limit it with `maxValuesPerRecord`:
+
+```java
+@QueryScalingTest(sizes = {25, 100, 200}, maxValuesPerRecord = 68)
+```
+
+To choose the limit, run the test without one and read the number from the message or the report. For batch
+fetching, it is the number of columns of the parent, plus the columns of the collection query times the number of
+elements. In the example, this is 8 + 20 * 3 = 68. The limit needs an update when a column is added.
+
+`maxRowsPerRecord` limits the rows and does not depend on the columns. It detects queries that join two
+collections. An order with 3 items and 4 payments needs 12 rows in one query, but 8 rows with separate queries for
+the orders, items and payments.
+
+Both numbers are the difference between the largest and the smallest size above 0, divided by the difference in
+size. Data that every size reads, such as settings, therefore does not count. The results of all statements are
+added up.
+
 ## Policies
 
 | Attribute | Default | Effect |
@@ -63,6 +95,8 @@ parameters is not reported, and neither are statements whose text was omitted.
 | `failOnNPlusOne` | `true` | Fails if a statement is reported as N+1. |
 | `failOnInconclusive` | `true` | Fails if the total number of queries cannot be classified. |
 | `maxQueryGrowthRatio` | no limit | Limits the count of the largest size divided by the count of the smallest size above 0. Growth from zero queries exceeds every limit. |
+| `maxRowsPerRecord` | no limit | Limits the [rows](#rows-and-values) that are read for each additional record. |
+| `maxValuesPerRecord` | no limit | Limits the [column values](#rows-and-values) that are read for each additional record. |
 
 Limits such as `@MaxQueries` apply to the scope of each size.
 

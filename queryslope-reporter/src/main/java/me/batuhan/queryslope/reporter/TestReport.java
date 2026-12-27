@@ -65,7 +65,23 @@ public record TestReport(
 
   /** The policy of a scaling test. */
   public record Policy(
-      boolean failOnNPlusOne, boolean failOnInconclusive, OptionalDouble maxQueryGrowthRatio) {}
+      boolean failOnNPlusOne,
+      boolean failOnInconclusive,
+      OptionalDouble maxQueryGrowthRatio,
+      OptionalDouble maxRowsPerRecord,
+      OptionalDouble maxValuesPerRecord) {
+
+    /** Creates a policy that does not limit the number of rows and values. */
+    public Policy(
+        boolean failOnNPlusOne, boolean failOnInconclusive, OptionalDouble maxQueryGrowthRatio) {
+      this(
+          failOnNPlusOne,
+          failOnInconclusive,
+          maxQueryGrowthRatio,
+          OptionalDouble.empty(),
+          OptionalDouble.empty());
+    }
+  }
 
   /** The growth of the total number of queries. */
   public record TotalGrowth(Growth type, double queriesPerRecord, String explanation) {}
@@ -89,6 +105,8 @@ public record TestReport(
    * @param complete whether all observed executions belong to the measurement
    * @param truncated whether details were dropped
    * @param elapsedMicros the wall-clock time, or empty in a baseline
+   * @param rows the number of rows that were read, or empty in a report of version 1.0
+   * @param values the number of column values in these rows, or empty in a report of version 1.0
    */
   public record Counts(
       long executions,
@@ -97,10 +115,33 @@ public record TestReport(
       SortedMap<StatementCategory, Long> executionsByCategory,
       boolean complete,
       boolean truncated,
-      OptionalLong elapsedMicros) {
+      OptionalLong elapsedMicros,
+      OptionalLong rows,
+      OptionalLong values) {
 
     public Counts {
       executionsByCategory = Collections.unmodifiableSortedMap(new TreeMap<>(executionsByCategory));
+    }
+
+    /** Creates counts without the numbers of rows and values. */
+    public Counts(
+        long executions,
+        long statements,
+        long failedExecutions,
+        SortedMap<StatementCategory, Long> executionsByCategory,
+        boolean complete,
+        boolean truncated,
+        OptionalLong elapsedMicros) {
+      this(
+          executions,
+          statements,
+          failedExecutions,
+          executionsByCategory,
+          complete,
+          truncated,
+          elapsedMicros,
+          OptionalLong.empty(),
+          OptionalLong.empty());
     }
   }
 
@@ -116,6 +157,9 @@ public record TestReport(
    * @param nPlusOne whether the statement repeats for each record
    * @param longestMicros the longest execution, or empty in a baseline
    * @param callSites the code locations that executed the statement, if they were recorded
+   * @param rows the number of rows that were read for each sample, in the order of the samples, or
+   *     an empty list in a report of version 1.0
+   * @param values the number of column values in these rows, like the rows
    */
   public record Statement(
       StatementCategory category,
@@ -125,11 +169,38 @@ public record TestReport(
       Optional<Growth> growth,
       boolean nPlusOne,
       OptionalLong longestMicros,
-      List<String> callSites) {
+      List<String> callSites,
+      List<Long> rows,
+      List<Long> values) {
 
     public Statement {
       executions = List.copyOf(executions);
       callSites = List.copyOf(callSites);
+      rows = List.copyOf(rows);
+      values = List.copyOf(values);
+    }
+
+    /** Creates a statement without the numbers of rows and values. */
+    public Statement(
+        StatementCategory category,
+        Optional<String> fingerprint,
+        Optional<String> text,
+        List<Long> executions,
+        Optional<Growth> growth,
+        boolean nPlusOne,
+        OptionalLong longestMicros,
+        List<String> callSites) {
+      this(
+          category,
+          fingerprint,
+          text,
+          executions,
+          growth,
+          nPlusOne,
+          longestMicros,
+          callSites,
+          List.of(),
+          List.of());
     }
 
     /** {@return the redacted text or a placeholder} */
@@ -189,7 +260,9 @@ public record TestReport(
                     statement.growth(),
                     statement.nPlusOne(),
                     OptionalLong.empty(),
-                    List.of()))
+                    List.of(),
+                    statement.rows(),
+                    statement.values()))
             .sorted(
                 Comparator.comparing(Statement::category)
                     .thenComparing(statement -> statement.fingerprint().orElse(""))
@@ -205,6 +278,8 @@ public record TestReport(
         counts.executionsByCategory(),
         counts.complete(),
         counts.truncated(),
-        OptionalLong.empty());
+        OptionalLong.empty(),
+        counts.rows(),
+        counts.values());
   }
 }

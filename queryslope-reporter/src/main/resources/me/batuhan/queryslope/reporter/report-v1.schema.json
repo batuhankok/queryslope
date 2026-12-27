@@ -41,7 +41,9 @@
           "properties": {
             "failOnNPlusOne": {"type": "boolean"},
             "failOnInconclusive": {"type": "boolean"},
-            "maxQueryGrowthRatio": {"type": "number"}
+            "maxQueryGrowthRatio": {"type": "number"},
+            "maxRowsPerRecord": {"type": "number"},
+            "maxValuesPerRecord": {"type": "number"}
           }
         },
         "violations": {"type": "array", "items": {"type": "string"}},
@@ -72,6 +74,8 @@
           "propertyNames": {"$ref": "#/$defs/category"},
           "additionalProperties": {"$ref": "#/$defs/count"}
         },
+        "rows": {"description": "Rows read from the results.", "$ref": "#/$defs/count"},
+        "values": {"description": "Rows times columns of the results.", "$ref": "#/$defs/count"},
         "complete": {"type": "boolean"},
         "truncated": {"type": "boolean"},
         "elapsedMicros": {"$ref": "#/$defs/count"}
@@ -92,6 +96,16 @@
         "text": {"type": "string"},
         "executions": {
           "description": "One count for each sample, in the order of the samples.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/count"}
+        },
+        "rows": {
+          "description": "The rows read for each sample, in the order of the samples.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/count"}
+        },
+        "values": {
+          "description": "The column values in these rows, in the order of the samples.",
           "type": "array",
           "items": {"$ref": "#/$defs/count"}
         },

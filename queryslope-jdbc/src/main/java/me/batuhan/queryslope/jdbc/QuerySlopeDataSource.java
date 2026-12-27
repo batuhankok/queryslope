@@ -11,6 +11,7 @@ import me.batuhan.queryslope.core.ExecutionRecorder;
 import net.ttddyy.dsproxy.ConnectionInfo;
 import net.ttddyy.dsproxy.proxy.ProxyConfig;
 import net.ttddyy.dsproxy.proxy.ProxyJdbcObject;
+import net.ttddyy.dsproxy.proxy.SimpleResultSetProxyLogicFactory;
 
 /**
  * A data source whose statements are visible to {@link me.batuhan.queryslope.core.QuerySlope}
@@ -18,7 +19,9 @@ import net.ttddyy.dsproxy.proxy.ProxyJdbcObject;
  *
  * <p>Wrap the outermost data source, for example the connection pool. Everything else behaves like
  * the original: transactions, pooling, exceptions, {@code unwrap} and {@code close} are delegated
- * unchanged. Without an open capture, executions are neither inspected nor stored.
+ * unchanged. Without an open capture, executions are neither inspected nor stored. Results of
+ * measured executions are wrapped to count their rows, so use {@code unwrap} instead of a cast to
+ * reach a driver class.
  *
  * <p>Intended for tests and local analysis. Statements reached by unwrapping a connection or
  * statement, or through {@link java.sql.ResultSet#getStatement()} and {@link
@@ -82,8 +85,14 @@ public final class QuerySlopeDataSource implements DataSource, AutoCloseable {
     info.setConnectionId("");
     info.setDataSourceName("");
     // One listener per connection, because a routing data source may reach different databases.
+    RecordingListener listener = new RecordingListener();
     ProxyConfig config =
-        ProxyConfig.Builder.create().queryListener(new RecordingListener()).build();
+        ProxyConfig.Builder.create()
+            .queryListener(listener)
+            .jdbcProxyFactory(new RecordingProxyFactory(listener))
+            // Required to have results passed to the factory, which does not use this one.
+            .resultSetProxyLogicFactory(new SimpleResultSetProxyLogicFactory())
+            .build();
     return config.getJdbcProxyFactory().createConnection(connection, info, config);
   }
 

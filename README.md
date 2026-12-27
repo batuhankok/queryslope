@@ -58,11 +58,11 @@ lazily, and the message names the query and its origin:
 ```text
 1 query repeats for each record (N+1).
 
-    size   queries   selects  statements      ms
-       1         2         2           2      40
-      10        11        11          11       9
-     100       101       101         101      40
-    1000      1001      1001        1001     199
+    size   queries   selects  statements      rows    values      ms
+       1         2         2           2         2         6      34
+      10        11        11          11        20        60       8
+     100       101       101         101       200       600      36
+    1000      1001      1001        1001      2000      6000     142
 
 N+1 query: select c1_0.id, c1_0.name from customers c1_0 where c1_0.id = ?
       at me.batuhan.queryslope.examples.jpa.OrderService.summarize(OrderService.java:41)
@@ -88,6 +88,32 @@ void shouldShowAnOrder() {
 
 There are also `@MaxSelects`, `@MaxInserts`, `@MaxUpdates`, `@NoDeletes` and `@NoNPlusOne`.
 [Annotations and scopes](docs/annotations.md) describes them and what exactly is measured.
+
+## Detect joins that read too much
+
+A `join fetch` of a collection needs one query, but repeats the columns of the parent for each element. Since
+version 1.1.0, a scaling test can limit the column values that are read for each additional record:
+
+```java
+@QueryScalingTest(sizes = {25, 100, 200}, maxValuesPerRecord = 68)
+```
+
+This is the result for authors with 20 books each, loaded with a `join fetch` on H2:
+
+```text
+Expected at most 68.00 values for each additional record but read 220.00.
+
+    size   queries   selects  statements      rows    values      ms
+      25         1         1           1       500      5500     141
+     100         1         1           1      2000     22000      29
+     200         1         1           1      4000     44000      25
+
+Growth: CONSTANT. The count stayed at 1 from size 25 to 200.
+Each additional record reads 20.00 rows with 220.00 values.
+```
+
+Batch fetching reads 68 values for each author and passes. [Rows and values](docs/scaling-tests.md#rows-and-values)
+explains the numbers.
 
 ## Detect regressions
 

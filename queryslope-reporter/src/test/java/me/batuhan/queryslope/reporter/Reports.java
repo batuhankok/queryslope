@@ -8,6 +8,7 @@ import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 import me.batuhan.queryslope.analysis.Growth;
 import me.batuhan.queryslope.analysis.ScalingSample.Status;
 import me.batuhan.queryslope.core.StatementCategory;
@@ -51,6 +52,38 @@ final class Reports {
     return new Sample(OptionalInt.of(size), Status.MEASURED, Optional.of(counts(executions, true)));
   }
 
+  static Sample sample(int size, long executions, long rows) {
+    Counts counts = counts(executions, true);
+    return new Sample(
+        OptionalInt.of(size),
+        Status.MEASURED,
+        Optional.of(
+            new Counts(
+                counts.executions(),
+                counts.statements(),
+                counts.failedExecutions(),
+                counts.executionsByCategory(),
+                counts.complete(),
+                counts.truncated(),
+                counts.elapsedMicros(),
+                OptionalLong.of(rows),
+                OptionalLong.of(2 * rows))));
+  }
+
+  private static Statement withRows(Statement statement, Long... rows) {
+    return new Statement(
+        statement.category(),
+        statement.fingerprint(),
+        statement.text(),
+        statement.executions(),
+        statement.growth(),
+        statement.nPlusOne(),
+        statement.longestMicros(),
+        statement.callSites(),
+        List.of(rows),
+        Stream.of(rows).map(count -> 2 * count).toList());
+  }
+
   static Statement statement(String text, boolean nPlusOne, Long... executions) {
     return new Statement(
         StatementCategory.SELECT,
@@ -81,7 +114,9 @@ final class Reports {
         Optional.empty(),
         List.of("PostgreSQL"),
         new TreeMap<>(),
-        Optional.of(new Policy(true, true, OptionalDouble.empty())),
+        Optional.of(
+            new Policy(
+                true, true, OptionalDouble.empty(), OptionalDouble.of(2), OptionalDouble.of(4))),
         violations,
         Optional.of(new TotalGrowth(growth, growth == Growth.LINEAR ? 1 : 0, "Explanation.")),
         samples,
@@ -103,10 +138,14 @@ final class Reports {
     return scaling(
         ORDERS,
         Growth.LINEAR,
-        List.of(sample(1, 2), sample(10, 11), sample(100, 101)),
+        List.of(sample(1, 2, 2), sample(10, 11, 20), sample(100, 101, 200)),
         List.of("1 query repeats for each record (N+1)."),
-        statement(CUSTOMER_QUERY, true, 1L, 10L, 100L),
-        statement("select reference, customer_id from orders", false, 1L, 1L, 1L));
+        withRows(statement(CUSTOMER_QUERY, true, 1L, 10L, 100L), 1L, 10L, 100L),
+        withRows(
+            statement("select reference, customer_id from orders", false, 1L, 1L, 1L),
+            1L,
+            10L,
+            100L));
   }
 
   static TestReport limited(

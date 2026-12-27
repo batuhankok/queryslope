@@ -26,9 +26,12 @@ without QuerySlope.
 
 ## Counts and times
 
-- Rows are not counted. A `join fetch` of a collection passes with one query, even if it multiplies the rows of
-  the result. Hibernate 6 and later remove the duplicate parents from the list, so an assertion on its size does
-  not reveal this either. [Batch fetching](n-plus-one.md#fix-it) avoids the additional rows.
+- Version 1.0 does not count rows. Later versions count rows and values, but a join that repeats data fails a test
+  only with a [limit](scaling-tests.md#rows-and-values). An assertion on the size of the list does not reveal it,
+  because Hibernate 6 and later remove the duplicate parents.
+- A row counts when it is read with `ResultSet.next()`. Generated keys, cursors returned by stored procedures and
+  other ways to move through a scrollable result are not counted.
+- The number of values does not consider their length. A repeated long text counts as much as a repeated number.
 - Execution time covers the JDBC `execute` call. Fetching rows from the result set is not included.
 - Statements that fail while being prepared are not executions and are not counted.
 - A stored procedure is one execution, whatever it does in the database.

@@ -504,4 +504,100 @@ class QuerySlopeDataSourceTest {
               return method.getReturnType().isInstance(result) ? result : null;
             }));
   }
+
+  private static int readAll(ResultSet rows) throws SQLException {
+    int count = 0;
+    while (rows.next()) {
+      count++;
+    }
+    return count;
+  }
+
+  @Test
+  void shouldCountTheRowsThatAreRead() throws SQLException {
+    Measurement measurement =
+        QuerySlope.measure(() -> {
+          try (Connection connection = dataSource.getConnection();
+              Statement statement = connection.createStatement()) {
+            assertThat(readAll(statement.executeQuery("select id, name from customer")))
+                .isEqualTo(2);
+            assertThat(statement.executeQuery("select name from customer").next()).isTrue();
+            statement.executeQuery("select id from customer");
+          }
+        });
+
+    assertThat(measurement.rowCount()).isEqualTo(3);
+    assertThat(measurement.valueCount()).isEqualTo(5);
+    assertThat(measurement.shapes())
+        .extracting(ShapeStatistics::values)
+        .containsExactly(4L, 1L, 0L);
+    assertThat(measurement.shapes()).extracting(ShapeStatistics::rows).containsExactly(2L, 1L, 0L);
+  }
+
+  @Test
+  void shouldAttributeResultsThatAreRequestedLater() throws SQLException {
+    Measurement measurement =
+        QuerySlope.measure(() -> {
+          try (Connection connection = dataSource.getConnection();
+              Statement customers = connection.createStatement();
+              Statement names = connection.createStatement()) {
+            customers.execute("select id, name from customer");
+            names.execute("select name from customer where id = 1");
+            readAll(customers.getResultSet());
+            readAll(names.getResultSet());
+          }
+        });
+
+    assertThat(measurement.shapes()).extracting(ShapeStatistics::rows).containsExactly(2L, 1L);
+  }
+
+  @Test
+  void shouldCountRowsOnlyWhileTheMeasurementIsOpen() throws SQLException {
+    try (Connection connection = dataSource.getConnection();
+        Statement statement = connection.createStatement()) {
+      ResultSet[] rows = new ResultSet[1];
+      Measurement[] inner = new Measurement[1];
+      Measurement outer =
+          QuerySlope.measure(() -> {
+            inner[0] =
+                QuerySlope.measure(() -> {
+                  rows[0] = statement.executeQuery("select id from customer");
+                  rows[0].next();
+                });
+            rows[0].next();
+          });
+      rows[0].next();
+
+      assertThat(inner[0].rowCount()).isEqualTo(1);
+      assertThat(outer.rowCount()).isEqualTo(2);
+    }
+  }
+
+  @Test
+  void shouldNotWrapResultsOutsideAMeasurement() throws SQLException {
+    try (Connection connection = dataSource.getConnection();
+        PreparedStatement statement = connection.prepareStatement("select id from customer")) {
+      QuerySlope.measure(() -> {
+        statement.execute();
+      });
+      statement.execute();
+
+      assertThat(Proxy.isProxyClass(statement.getResultSet().getClass())).isFalse();
+      assertThat(Proxy.isProxyClass(statement.executeQuery().getClass())).isFalse();
+    }
+  }
+
+  @Test
+  void shouldKeepTheBehaviorOfMeasuredResults() throws SQLException {
+    QuerySlope.measure(() -> {
+      try (Connection connection = dataSource.getConnection();
+          Statement statement = connection.createStatement();
+          ResultSet rows = statement.executeQuery("select id from customer")) {
+        assertThat(rows).isEqualTo(rows).hasSameHashCodeAs(rows);
+        assertThat(rows.isWrapperFor(org.h2.jdbc.JdbcResultSet.class)).isTrue();
+        assertThat(rows.unwrap(org.h2.jdbc.JdbcResultSet.class)).isNotNull();
+        assertThatThrownBy(() -> rows.getString("missing")).isInstanceOf(SQLException.class);
+      }
+    });
+  }
 }

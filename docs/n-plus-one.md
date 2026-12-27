@@ -23,13 +23,14 @@ Query scaling check failed for LazyOrderListDemo.shouldListOrdersWithOneQuery
 
 1 query repeats for each record (N+1).
 
-    size   queries   selects  statements      ms
-       1         2         2           2      40
-      10        11        11          11       9
-     100       101       101         101      40
-    1000      1001      1001        1001     199
+    size   queries   selects  statements      rows    values      ms
+       1         2         2           2         2         6      34
+      10        11        11          11        20        60       8
+     100       101       101         101       200       600      36
+    1000      1001      1001        1001      2000      6000     142
 
 Growth: LINEAR. Each additional record costs about 1.00 queries.
+Each additional record reads 2.00 rows with 6.00 values.
 
 N+1 query: select c1_0.id, c1_0.name from customers c1_0 where c1_0.id = ?
   executions by size: 1=1, 10=10, 100=100, 1000=1000
@@ -82,7 +83,8 @@ private Set<String> titles = new HashSet<>();
 | Queries | 2 | 5 | 17 | 41 |
 
 QuerySlope classifies this as `BATCHED` and accepts it by default. Use `maxQueryGrowthRatio` if the count must
-not grow that much.
+not grow that much. A `join fetch` of the collection executes only one query, so set
+[`maxValuesPerRecord`](scaling-tests.md#rows-and-values) to detect it.
 
 ## Keep it fixed
 
