@@ -23,7 +23,7 @@ Add one dependency next to `spring-boot-starter-test`:
 <dependency>
   <groupId>me.batuhan.queryslope</groupId>
   <artifactId>queryslope-spring-boot-test</artifactId>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
   <scope>test</scope>
 </dependency>
 ```

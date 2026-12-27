@@ -1,7 +1,7 @@
 {
   "format": "queryslope-report",
   "version": 1,
-  "generatedAt": "2026-12-19T15:45:43.486141Z",
+  "generatedAt": "2026-12-27T06:02:34.273549Z",
   "environment": {
     "hibernate": [
       "6.6.53.Final"
@@ -13,7 +13,7 @@
       "5.12.2"
     ],
     "queryslope": [
-      "1.0.0"
+      "1.1.0"
     ],
     "spring-boot": [
       "3.5.16"
@@ -48,9 +48,11 @@
           "statements": 2,
           "failedExecutions": 0,
           "executionsByCategory": {"SELECT": 2},
+          "rows": 2,
+          "values": 6,
           "complete": true,
           "truncated": false,
-          "elapsedMicros": 21958
+          "elapsedMicros": 20264
         },
         {
           "size": 10,
@@ -59,9 +61,11 @@
           "statements": 11,
           "failedExecutions": 0,
           "executionsByCategory": {"SELECT": 11},
+          "rows": 20,
+          "values": 60,
           "complete": true,
           "truncated": false,
-          "elapsedMicros": 8514
+          "elapsedMicros": 8487
         },
         {
           "size": 100,
@@ -70,9 +74,11 @@
           "statements": 101,
           "failedExecutions": 0,
           "executionsByCategory": {"SELECT": 101},
+          "rows": 200,
+          "values": 600,
           "complete": true,
           "truncated": false,
-          "elapsedMicros": 39767
+          "elapsedMicros": 37037
         },
         {
           "size": 1000,
@@ -81,9 +87,11 @@
           "statements": 1001,
           "failedExecutions": 0,
           "executionsByCategory": {"SELECT": 1001},
+          "rows": 2000,
+          "values": 6000,
           "complete": true,
           "truncated": false,
-          "elapsedMicros": 198203
+          "elapsedMicros": 147206
         }
       ],
       "statements": [
@@ -92,9 +100,11 @@
           "fingerprint": "91c6b642a055892a",
           "text": "select c1_0.id, c1_0.name from customers c1_0 where c1_0.id = ?",
           "executions": [1, 10, 100, 1000],
+          "rows": [1, 10, 100, 1000],
+          "values": [2, 20, 200, 2000],
           "growth": "LINEAR",
           "nPlusOne": true,
-          "longestMicros": 710,
+          "longestMicros": 299,
           "callSites": [
             "me.batuhan.queryslope.examples.jpa.OrderService.summarize(OrderService.java:41)"
           ]
@@ -104,9 +114,11 @@
           "fingerprint": "90b98b4fefb60457",
           "text": "select o1_0.id, o1_0.customer_id, o1_0.reference, o1_0.shipped from orders o1_0 order by o1_0.reference",
           "executions": [1, 1, 1, 1],
+          "rows": [1, 10, 100, 1000],
+          "values": [4, 40, 400, 4000],
           "growth": "CONSTANT",
           "nPlusOne": false,
-          "longestMicros": 1788,
+          "longestMicros": 958,
           "callSites": [
             "me.batuhan.queryslope.examples.jpa.OrderService.list(OrderService.java:22)"
           ]
@@ -139,9 +151,11 @@
           "statements": 2,
           "failedExecutions": 0,
           "executionsByCategory": {"SELECT": 2},
+          "rows": 75,
+          "values": 200,
           "complete": true,
           "truncated": false,
-          "elapsedMicros": 7033
+          "elapsedMicros": 6304
         },
         {
           "size": 100,
@@ -150,9 +164,11 @@
           "statements": 5,
           "failedExecutions": 0,
           "executionsByCategory": {"SELECT": 5},
+          "rows": 300,
+          "values": 800,
           "complete": true,
           "truncated": false,
-          "elapsedMicros": 3912
+          "elapsedMicros": 3380
         },
         {
           "size": 400,
@@ -161,9 +177,11 @@
           "statements": 17,
           "failedExecutions": 0,
           "executionsByCategory": {"SELECT": 17},
+          "rows": 1200,
+          "values": 3200,
           "complete": true,
           "truncated": false,
-          "elapsedMicros": 10546
+          "elapsedMicros": 10215
         },
         {
           "size": 1000,
@@ -172,9 +190,11 @@
           "statements": 41,
           "failedExecutions": 0,
           "executionsByCategory": {"SELECT": 41},
+          "rows": 3000,
+          "values": 8000,
           "complete": true,
           "truncated": false,
-          "elapsedMicros": 25376
+          "elapsedMicros": 24407
         }
       ],
       "statements": [
@@ -183,9 +203,11 @@
           "fingerprint": "b2cd2d0663f02ab9",
           "text": "select t1_0.order_id, t1_0.title from order_titles t1_0 where t1_0.order_id = any (?)",
           "executions": [1, 4, 16, 40],
+          "rows": [50, 200, 800, 2000],
+          "values": [100, 400, 1600, 4000],
           "growth": "BATCHED",
           "nPlusOne": false,
-          "longestMicros": 427,
+          "longestMicros": 365,
           "callSites": [
             "me.batuhan.queryslope.examples.jpa.OrderService.lambda$countTitles$0(OrderService.java:32)"
           ]
@@ -195,9 +217,11 @@
           "fingerprint": "90b98b4fefb60457",
           "text": "select o1_0.id, o1_0.customer_id, o1_0.reference, o1_0.shipped from orders o1_0 order by o1_0.reference",
           "executions": [1, 1, 1, 1],
+          "rows": [25, 100, 400, 1000],
+          "values": [100, 400, 1600, 4000],
           "growth": "CONSTANT",
           "nPlusOne": false,
-          "longestMicros": 534,
+          "longestMicros": 356,
           "callSites": [
             "me.batuhan.queryslope.examples.jpa.OrderService.countTitles(OrderService.java:32)"
           ]
@@ -220,9 +244,11 @@
           "statements": 2,
           "failedExecutions": 0,
           "executionsByCategory": {"SELECT": 1, "UPDATE": 1},
+          "rows": 1,
+          "values": 4,
           "complete": true,
           "truncated": false,
-          "elapsedMicros": 41335
+          "elapsedMicros": 42905
         }
       ],
       "statements": [
@@ -231,8 +257,10 @@
           "fingerprint": "c9a7a2a0b98a63ac",
           "text": "select o1_0.id, o1_0.customer_id, o1_0.reference, o1_0.shipped from orders o1_0 where o1_0.id = ?",
           "executions": [1],
+          "rows": [1],
+          "values": [4],
           "nPlusOne": false,
-          "longestMicros": 824,
+          "longestMicros": 4236,
           "callSites": [
             "me.batuhan.queryslope.examples.jpa.OrderService.ship(OrderService.java:37)"
           ]
@@ -242,8 +270,10 @@
           "fingerprint": "4cc367f35cbf325f",
           "text": "update orders set customer_id = ?, reference = ?, shipped = ? where id = ?",
           "executions": [1],
+          "rows": [0],
+          "values": [0],
           "nPlusOne": false,
-          "longestMicros": 1766
+          "longestMicros": 532
         }
       ]
     }

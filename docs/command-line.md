@@ -11,13 +11,13 @@ as `queryslope` and make it executable with `chmod +x queryslope`:
 
 ```sh
 #!/bin/sh
-exec java -jar "$HOME/tools/queryslope-cli-1.0.0.jar" "$@"
+exec java -jar "$HOME/tools/queryslope-cli-1.1.0.jar" "$@"
 ```
 
 On Windows, save this file as `queryslope.cmd`:
 
 ```bat
-@java -jar "%USERPROFILE%\tools\queryslope-cli-1.0.0.jar" %*
+@java -jar "%USERPROFILE%\tools\queryslope-cli-1.1.0.jar" %*
 ```
 
 ## Commands

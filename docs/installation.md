@@ -21,7 +21,7 @@ or a JDBC driver into an application.
 <dependency>
   <groupId>me.batuhan.queryslope</groupId>
   <artifactId>queryslope-spring-boot-test</artifactId>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
   <scope>test</scope>
 </dependency>
 ```
@@ -32,7 +32,7 @@ Import `queryslope-bom` if you use more than one module, see [Maven and Gradle](
 
 ```kotlin
 dependencies {
-    testImplementation("me.batuhan.queryslope:queryslope-spring-boot-test:1.0.0")
+    testImplementation("me.batuhan.queryslope:queryslope-spring-boot-test:1.1.0")
 }
 ```
 
